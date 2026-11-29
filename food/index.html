@@ -841,6 +841,8 @@ footer.legend h2{font-family:var(--serif);font-weight:600;font-size:1.2rem;margi
 .lgrid h3{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600}
 .lrow{display:flex;align-items:center;gap:12px;padding:6px 0;font-size:.93rem}
 .state{color:var(--muted);padding:24px 0}
+.morebar{list-style:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:16px 0}
+.morebar .mcount{color:var(--muted);font-size:.9rem;width:100%;text-align:center}
 /* locate button + location help */
 .locbtn{display:flex!important;align-items:center;justify-content:center;color:#333!important;cursor:pointer}
 .locbtn svg{width:18px;height:18px}
@@ -1323,6 +1325,8 @@ function renderList(){
   _renderList();
   if(fp){ const t=list.querySelector(`textarea[data-p="${CSS.escape(fp)}"]`); if(t){ t.focus(); t.selectionStart=t.selectionEnd=t.value.length; } }
 }
+const PAGE = 20;
+let listLimit = PAGE, listKey = "", jumpTo = null;
 function _renderList(){
   if(!places.length){ list.innerHTML = `<li class="state">No recommendations yet.</li>`; return; }
   const vis = visible();
@@ -1335,7 +1339,11 @@ function _renderList(){
   document.getElementById("fcount").textContent = anyFilter() ? `${vis.length} of ${total} places` : `${total} places`;
   if(!vis.length){ list.innerHTML = `<li class="state">Nothing matches these filters.</li>`; return; }
   const near = sortMode==="near" && myPos;
-  list.innerHTML = vis.map(({p,locs}) => {
+  const key = JSON.stringify([F, sortMode, showSet], (k,v)=> v instanceof Set ? [...v].sort() : v);
+  if(key !== listKey){ listKey = key; listLimit = PAGE; }
+  if(jumpTo){ const i = vis.findIndex(x=>x.p.id===jumpTo); if(i >= listLimit) listLimit = i+1; jumpTo = null; }
+  const rest = vis.length - listLimit;
+  list.innerHTML = vis.slice(0, listLimit).map(({p,locs}) => {
     const l0 = locs[0], open = openItem.has(p.id), nC = commentsFor(p.id).length;
     const where = l => [l.street, l.city].filter(Boolean).map(esc).join(", ");
     const sub = `${near?`<span class="dist">${fmtKm(locKm(l0))}</span> · `:""}${where(l0)}${locs.length>1?` <span class="more">+${locs.length-1} more</span>`:""}${nC?` <span class="ccount" title="${nC} comment${nC>1?"s":""}">${CMT_SVG}${nC}</span>`:""}`;
@@ -1359,7 +1367,7 @@ function _renderList(){
         ${renderComments(p)}
         <div class="dacts">${(commentsOn && !openForm.has(p.id))?`<button class="linkbtn" data-act="af" data-p="${esc(p.id)}">${ADD_SVG} Add a comment</button>`:""}${isOwner?`<button class="linkbtn" data-act="edit" data-p="${esc(p.id)}">${EDIT_SVG} Edit</button>`:""}</div>
       </div>`:""}
-    </li>`;}).join("");
+    </li>`;}).join("") + (rest > 0 ? `<li class="morebar"><span class="mcount">Showing ${listLimit} of ${vis.length}</span>${rest > 50 ? `<button class="chip" data-act="more50">Show 50 more</button>` : ""}<button class="chip" data-act="moreall">Show all (${vis.length})</button></li>` : "");
 }
 list.addEventListener("input", e => {
   const el=e.target, pid=el.dataset.p;
@@ -1369,6 +1377,7 @@ list.addEventListener("input", e => {
 list.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if(!b) return;
   const pid = b.dataset.p, act = b.dataset.act;
+  if(act==="more50" || act==="moreall"){ const y = scrollY; listLimit = act==="moreall" ? Infinity : listLimit + 50; renderList(); scrollTo(0, y); return; }
   if(act==="tog"){ if(openItem.has(pid)){ openItem.delete(pid); openForm.delete(pid); } else { openItem.add(pid); loadMealPhotos(pid); } renderList(); }
   else if(act==="addmeal") openMealForm(pid);
   else if(act==="delmeal"){ if(confirm("Delete this meal?")) try{ const id = b.dataset.m; await fb.fs.deleteDoc(fb.fs.doc(fb.db,"meals",id)); try{ await fb.fs.deleteDoc(fb.fs.doc(fb.db,"mealPhotos",id)); }catch(e){} }catch(e){ alert("Couldn't delete: "+e.message); } }
@@ -1949,7 +1958,7 @@ function showMe(minZoom=14, move=true){ if(!map||!myPos) return; if(meMarker) me
 document.addEventListener("click", e => {
   const a = e.target.closest('a[href^="#place-"]'); if(!a) return;
   e.preventDefault(); const pid = decodeURIComponent(a.getAttribute("href").slice(7));
-  openItem.add(pid); renderList();
+  openItem.add(pid); jumpTo = pid; renderList();
   document.getElementById("place-"+pid)?.scrollIntoView({behavior:"smooth", block:"center"});
 });
 document.addEventListener("click", e => {
