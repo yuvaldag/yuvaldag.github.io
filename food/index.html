@@ -835,11 +835,15 @@ li.item:last-child{border-bottom:1px solid var(--line)}
 .btn:disabled{opacity:.5;cursor:default}
 .err{color:#c0392b;font-size:.82rem}
 /* legend */
-footer.legend{margin-top:40px}
-footer.legend h2{font-family:var(--serif);font-weight:600;font-size:1.2rem;margin:0 0 14px}
-.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-.lgrid h3{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600}
-.lrow{display:flex;align-items:center;gap:12px;padding:6px 0;font-size:.93rem}
+details.legend{margin:10px 0 4px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+details.legend>summary{cursor:pointer;padding:9px 0;font-weight:600;font-size:.93rem;list-style:none;display:flex;align-items:center;gap:6px}
+details.legend>summary::-webkit-details-marker{display:none}
+details.legend>summary::after{content:"▾";color:var(--muted);transition:transform .15s}
+details.legend[open]>summary::after{transform:rotate(180deg)}
+.lgrid{display:flex;flex-direction:column;gap:14px;padding:4px 0 14px}
+.lgrid h3{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:600}
+.litems{display:flex;flex-wrap:wrap;gap:4px 18px}
+.lrow{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.93rem}
 .state{color:var(--muted);padding:24px 0}
 .morebar{list-style:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:16px 0}
 .morebar .mcount{color:var(--muted);font-size:.9rem;width:100%;text-align:center}
@@ -894,7 +898,7 @@ dialog.ed::backdrop{background:rgba(0,0,0,.45)}
 .ed .foot{position:sticky;bottom:0;background:var(--bg);padding-top:8px;border-top:1px solid var(--line)}
 .btn.danger{background:#c0392b;color:#fff}
 @media (max-width:600px){.ed .g2,.ed .g4{grid-template-columns:1fr 1fr}}
-@media (max-width:600px){.lgrid{grid-template-columns:1fr}.wrap{padding:28px 18px 56px}#map{height:280px}.lrow2{flex-wrap:wrap;gap:8px}.where{flex-basis:100%}}
+@media (max-width:600px){.wrap{padding:28px 18px 56px}#map{height:280px}.lrow2{flex-wrap:wrap;gap:8px}.where{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -905,18 +909,21 @@ dialog.ed::backdrop{background:rgba(0,0,0,.45)}
   <div id="mapbox"><div id="map" role="region" aria-label="Map of the places shown"></div><div class="mapnote">Tap a pin for details. Pin positions are approximate.</div></div>
   <div id="lochelp" class="lochelp" role="alert" hidden></div>
   <section class="filters" id="filters" aria-label="Filters"></section>
+  <details class="legend" id="legend">
+    <summary>Index</summary>
+    <div class="lgrid">
+      <div class="lcat"><h3>Kind of place</h3><div class="litems" id="lg-kind"></div></div>
+      <div class="lcat"><h3>Restaurant type</h3><div class="litems" id="lg-cuisine"></div></div>
+      <div class="lcat"><h3>Extras</h3><div class="litems" id="lg-feat"></div></div>
+      <div class="lcat"><h3>Dishes</h3><div class="litems" id="lg-dish"></div></div>
+      <div class="lcat"><h3>How far I'd go</h3><div class="litems" id="lg-dist"></div></div>
+      <div class="lcat"><h3>Vibe</h3><div class="litems" id="lg-vibe"></div></div>
+      <div class="lcat"><h3>Buttons</h3><div class="litems" id="lg-btn"></div></div>
+    </div>
+  </details>
   <div class="sortbar" id="sortbar"></div>
   <div class="suggestbar"><button class="btn" id="suggestbtn">＋ Add place (everyone can)</button></div>
   <ul id="list"><li class="state">Loading…</li></ul>
-  <footer class="legend">
-    <h2>Index</h2>
-    <div class="lgrid">
-      <div><h3>Kind of place</h3><div id="lg-kind"></div><h3 style="margin-top:18px">Restaurant type</h3><div id="lg-cuisine"></div></div>
-      <div><h3>Extras</h3><div id="lg-feat"></div><h3 style="margin-top:18px">Dishes</h3><div id="lg-dish"></div><h3 style="margin-top:18px">Buttons</h3><div id="lg-btn"></div></div>
-      <div><h3>How far I'd go</h3><div id="lg-dist"></div></div>
-      <div><h3>Vibe</h3><div id="lg-vibe"></div></div>
-    </div>
-  </footer>
   <div class="ownerfoot" id="ownerfoot"></div>
 </main>
 <dialog class="ed" id="sgdlg" aria-labelledby="sg-title"><form id="sgform" novalidate></form></dialog>
