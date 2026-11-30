@@ -3720,5 +3720,29 @@
     "lng": 34.8438518
    }
   ]
+ },
+ {
+  "id": "hummus-al-sham",
+  "name": "Hummus Al Sham",
+  "mapsName": "Hummus Al Sham HaWadi 21 Haifa",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "hummus"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "HaWadi 21 (Wadi Nisnas)",
+    "city": "Haifa",
+    "country": "Israel",
+    "address": "HaWadi 21, Haifa, Israel",
+    "lat": 32.8167375,
+    "lng": 34.9944597
+   }
+  ]
  }
 ]
