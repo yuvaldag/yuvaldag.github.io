@@ -3693,5 +3693,32 @@
     "lng": 34.76945
    }
   ]
+ },
+ {
+  "id": "portofino",
+  "name": "Portofino",
+  "mapsName": "פורטופינו רמת השרון",
+  "type": "Coffee",
+  "kinds": [
+   "coffee"
+  ],
+  "features": [
+   "specialty"
+  ],
+  "description": "",
+  "photos": [
+   "photos/portofino/outside.webp",
+   "photos/portofino/bar.webp"
+  ],
+  "locations": [
+   {
+    "street": "Ussishkin 56",
+    "city": "Ramat HaSharon",
+    "country": "Israel",
+    "address": "Ussishkin 56, Ramat HaSharon, Israel",
+    "lat": 32.1425473,
+    "lng": 34.8438518
+   }
+  ]
  }
 ]
