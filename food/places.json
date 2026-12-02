@@ -3744,5 +3744,92 @@
     "lng": 34.9944597
    }
   ]
+ },
+ {
+  "id": "siraj",
+  "name": "Siraj",
+  "mapsName": "מסעדת סיראג׳ כפר קאסם",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Hamza St",
+    "city": "Kafr Qasim",
+    "country": "Israel",
+    "address": "Hamza St, Kafr Qasim, Israel",
+    "lat": 32.1128451,
+    "lng": 34.9632114
+   }
+  ]
+ },
+ {
+  "id": "dubai-kafr-qasim",
+  "name": "Dubai",
+  "mapsName": "מסעדת דובאי כפר קאסם",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Lev HaAretz Industrial Zone",
+    "city": "Kafr Qasim",
+    "country": "Israel",
+    "address": "Lev HaAretz Industrial Zone, Kafr Qasim, Israel",
+    "lat": 32.1092577,
+    "lng": 34.9507871
+   }
+  ]
+ },
+ {
+  "id": "shawarma-al-arz",
+  "name": "Shawarma Al Arz",
+  "mapsName": "שווארמה אל ארז כפר קאסם",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "shawarma"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "",
+    "city": "Kafr Qasim",
+    "country": "Israel",
+    "address": "Kafr Qasim, Israel",
+    "lat": 32.1167263,
+    "lng": 34.9775386
+   }
+  ]
+ },
+ {
+  "id": "la-bella-messo",
+  "name": "La Bella Messo",
+  "mapsName": "La bella messo לה בלה מיסו כפר קאסם",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "",
+    "city": "Kafr Qasim",
+    "country": "Israel",
+    "address": "Kafr Qasim, Israel",
+    "lat": 32.1180146,
+    "lng": 34.9841807
+   }
+  ]
  }
 ]
