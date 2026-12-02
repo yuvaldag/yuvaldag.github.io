@@ -835,7 +835,7 @@ li.item:last-child{border-bottom:1px solid var(--line)}
 .btn:disabled{opacity:.5;cursor:default}
 .err{color:#c0392b;font-size:.82rem}
 /* legend */
-details.legend{margin:10px 0 4px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+details.legend{margin:10px 0 4px;border:1.5px solid var(--rule);border-radius:12px;padding:0 14px;background:var(--bg)}
 details.legend>summary{cursor:pointer;padding:9px 0;font-weight:600;font-size:.93rem;list-style:none;display:flex;align-items:center;gap:6px}
 details.legend>summary::-webkit-details-marker{display:none}
 details.legend>summary::after{content:"▾";color:var(--muted);transition:transform .15s}
@@ -1546,12 +1546,13 @@ async function postComment(pid, btn){
   }catch(e){ err.textContent = "Couldn't post the comment. Try again."; btn.disabled=false; }
 }
 /* ---------- owner bar ---------- */
+let inboxCount = 0, inboxImgs = [];
 function renderOwner(){
   const bar = document.getElementById("ownerbar"), foot = document.getElementById("ownerfoot");
   if(!fb){ bar.hidden = true; foot.innerHTML = ""; return; }
   if(isOwner){
     bar.hidden = false;
-    bar.innerHTML = `<span>Editing as ${esc(user.email)}</span><span id="migstat" class="cmeta"></span><button class="btn" id="addplace">＋ Add place</button><button class="linkbtn" id="sgview">Suggestions${sgCount?` (${sgCount})`:""}</button><button class="linkbtn" id="signout">Sign out</button>`;
+    bar.innerHTML = `<span>Editing as ${esc(user.email)}</span><span id="migstat" class="cmeta"></span><button class="btn" id="addplace">＋ Add place</button><button class="btn" id="aiadd">✨ Add with AI${inboxCount?` (${inboxCount} waiting)`:""}</button><button class="linkbtn" id="sgview">Suggestions${sgCount?` (${sgCount})`:""}</button><button class="linkbtn" id="signout">Sign out</button>`;
     foot.innerHTML = "";
   } else {
     bar.hidden = true;
@@ -1566,6 +1567,7 @@ document.addEventListener("click", async e => {
   else if(id==="addplace") openEditor(null);
   else if(id==="suggestbtn"){ sgCommentPid = null; sgMealPid = null; if(!fb) return alert("Suggestions are unavailable right now. Try again later."); openSg(user ? "suggest" : "signin", true); }
   else if(id==="sgview") openSgList();
+  else if(id==="aiadd") openSg("inbox");
 });
 /* ---------- sign-in + "add a place" suggestions (everyone) ---------- */
 const sgd = document.getElementById("sgdlg"), sgf = document.getElementById("sgform");
@@ -1584,13 +1586,13 @@ function addSgDish(){
     <div class="row"><button type="button" class="linkbtn" data-sg="rmsgdish" style="margin-left:auto;color:#c0392b">Remove dish</button></div></fieldset>`);
   box.lastElementChild.querySelector("input[name=sdname]").focus();
 }
-function shrinkPhoto(file){
+function shrinkPhoto(file, max = 800, q = 0.6){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), im = new Image();
-    im.onload = () => { const k = Math.min(1, 800 / Math.max(im.naturalWidth, im.naturalHeight));
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
       const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k);
       c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      let out = c.toDataURL("image/webp", 0.6); if(!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.65);
+      let out = c.toDataURL("image/webp", q); if(!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", q + 0.05);
       res(out); };
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Couldn't read that image.")); };
     im.src = url;
@@ -1612,6 +1614,15 @@ function openMealForm(pid){
   sgf.querySelector("input[name=mname]").focus();
 }
 sgf.addEventListener("change", async e => {
+  if(e.target.name === "inphotos"){
+    const files = [...e.target.files].slice(0,10), pv = document.getElementById("inprev"), err = document.getElementById("sg-err");
+    inboxImgs = []; pv.innerHTML = ""; if(!files.length) return;
+    err.textContent = "Preparing photos…";
+    try{ for(const f of files) inboxImgs.push(await shrinkPhoto(f, 1280, 0.72));
+      pv.innerHTML = inboxImgs.map(u=>`<img src="${u}" alt="">`).join(""); err.textContent = e.target.files.length > 10 ? "Only the first 10 photos will be saved." : ""; }
+    catch(x){ err.textContent = x.message; }
+    return;
+  }
   if(e.target.name === "sgphotos"){
     const files = [...e.target.files].slice(0,4), pv = document.getElementById("sgprev"), err = document.getElementById("sg-err");
     sgPlacePhotos = []; pv.innerHTML = ""; if(!files.length) return;
@@ -1690,13 +1701,25 @@ function openSg(mode, wantsSuggest){
       <div><button type="button" class="linkbtn" data-sg="adddish">＋ Add a dish</button> <span class="cmeta">optional — what you ate there</span></div>
       <label>Your name (optional)<input name="name" maxlength="60" value="${esc(savedName)}"></label>
       <div class="row foot"><button type="submit" class="btn">Send recommendation</button><button type="button" class="linkbtn" data-sg="close">Cancel</button><span class="err" id="sg-err"></span></div>`;
+  } else if(mode==="inbox"){
+    inboxImgs = [];
+    sgf.innerHTML = `<h2 id="sg-title">✨ Add with AI</h2>
+      <p class="cmeta">Saved to your inbox in Firebase. Then tell your agent "add the places from the inbox".</p>
+      <label>What to add<textarea name="intext" maxlength="5000" required placeholder="Place name, city or address, a Google Maps link, dishes with prices and ratings, description…"></textarea></label>
+      <div><span class="cmeta" style="font-weight:600">List</span><div class="faces" role="radiogroup" aria-label="List">${[["want","? Want to go"],["been","! I really like it"],["dice","🎲 Just for fun"],["","Not sure"]].map(([v,t])=>`<label><input type="radio" name="inlist" value="${v}"${v==="want"?" checked":""}>${t}</label>`).join("")}</div></div>
+      <label>Photos and screenshots (optional, up to 10)<input type="file" name="inphotos" accept="image/*" multiple></label>
+      <div class="sgprev" id="inprev"></div>
+      <div class="row foot"><button type="submit" class="btn">Save to inbox</button><button type="button" class="linkbtn" data-sg="close">Cancel</button><span class="err" id="sg-err"></span></div>`;
+  } else if(mode==="inboxdone"){
+    sgf.innerHTML = `<h2 id="sg-title">Saved to your inbox</h2><p class="ok">Tell your agent: "add the places from the inbox".</p>
+      <div class="row foot"><button type="button" class="btn" data-sg="anotherin">Add another</button><button type="button" class="linkbtn" data-sg="close">Close</button></div>`;
   } else {
     sgf.innerHTML = `<h2 id="sg-title">Thank you!</h2><p class="ok">Your recommendation was sent.</p>
       <div class="row foot"><button type="button" class="btn" data-sg="another">Recommend another</button><button type="button" class="linkbtn" data-sg="close">Close</button></div>`;
   }
   sgf.dataset.mode = mode;
   if(!sgd.open) sgd.showModal();
-  (mode==="signin" ? sgf.querySelector(".gbtn") : sgf.querySelector("input"))?.focus();
+  (mode==="signin" ? sgf.querySelector(".gbtn") : sgf.querySelector("textarea[name=intext], input"))?.focus();
 }
 async function afterSignIn(){
   // isOwner is worked out by onAuthStateChanged; wait briefly for it.
@@ -1714,6 +1737,7 @@ sgf.addEventListener("click", async e => {
   if(a==="close") sgd.close();
   else if(a==="toggle"){ sgCreate = !sgCreate; openSg("signin"); }
   else if(a==="another") openSg("suggest");
+  else if(a==="anotherin") openSg("inbox");
   else if(a==="adddish") addSgDish();
   else if(a==="rmsgdish") e.target.closest(".sgdish").remove();
   else if(a==="google"){
@@ -1733,6 +1757,16 @@ sgf.addEventListener("submit", async e => {
       else await fb.au.signInWithEmailAndPassword(fb.auth, email, pw);
       await afterSignIn();
     }catch(x){ err.textContent = authErr(x); }
+  } else if(mode==="inbox"){
+    const text = String(f.get("intext")||"").trim();
+    if(!text && !inboxImgs.length){ err.textContent = "Write something or add a photo."; return; }
+    err.textContent = "Saving…";
+    try{
+      const ref = await fb.fs.addDoc(fb.fs.collection(fb.db,"inbox"), {text, list: String(f.get("inlist")||""), photoCount: inboxImgs.length, created_at: fb.fs.serverTimestamp()});
+      for(const [i,img] of inboxImgs.entries()){ err.textContent = `Saving photo ${i+1} of ${inboxImgs.length}…`;
+        await fb.fs.setDoc(fb.fs.doc(fb.db,"inboxPhotos",`${ref.id}-${i}`), {img, iid: ref.id}); }
+      inboxCount++; renderOwner(); openSg("inboxdone");
+    }catch(x){ err.textContent = (x.code==="permission-denied" ? "Firebase rules don't allow the inbox yet. " : "Couldn't save it: ")+(x.code||x.message); }
   } else if(mode==="suggest"){
     const place = String(f.get("place")||"").trim(), city = String(f.get("city")||"").trim(), why = String(f.get("why")||"").trim(), name = String(f.get("name")||"").trim().slice(0,60);
     if(!place || !city || !why){ err.textContent = "Please fill in the place, the city and why you like it."; return; }
@@ -1757,6 +1791,7 @@ sgf.addEventListener("submit", async e => {
 let sgCount = 0, sgDocs = [];
 async function loadSuggestions(){
   if(!isOwner) return;
+  fb.fs.getDocs(fb.fs.collection(fb.db,"inbox")).then(sn => { inboxCount = sn.docs.length; renderOwner(); }).catch(()=>{});
   try{
     const snap = await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.db,"suggestions"), fb.fs.orderBy("created_at","desc")));
     sgDocs = snap.docs.map(d => ({id:d.id, ...d.data()})); sgCount = sgDocs.length; renderOwner();
