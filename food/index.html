@@ -1704,7 +1704,7 @@ function openSg(mode, wantsSuggest){
   } else if(mode==="inbox"){
     inboxImgs = [];
     sgf.innerHTML = `<h2 id="sg-title">✨ Add with AI</h2>
-      <p class="cmeta">Saved to your inbox in Firebase. Then tell your agent "add the places from the inbox".</p>
+      <p class="cmeta">Saved to your inbox in Firebase. Then tell your agent "add the places from the inbox". No description is added unless you write one here.</p>
       <label>What to add<textarea name="intext" maxlength="5000" required placeholder="Place name, city or address, a Google Maps link, dishes with prices and ratings, description…"></textarea></label>
       <div><span class="cmeta" style="font-weight:600">List</span><div class="faces" role="radiogroup" aria-label="List">${[["want","? Want to go"],["been","! I really like it"],["dice","🎲 Just for fun"],["","Not sure"]].map(([v,t])=>`<label><input type="radio" name="inlist" value="${v}"${v==="want"?" checked":""}>${t}</label>`).join("")}</div></div>
       <label>Photos and screenshots (optional, up to 10)<input type="file" name="inphotos" accept="image/*" multiple></label>
