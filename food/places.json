@@ -1099,6 +1099,9 @@
     "price": "41",
     "when": "2026-11"
    }
+  ],
+  "cuisine": [
+   "sufgania"
   ]
  },
  {
@@ -2744,6 +2747,9 @@
     "lat": 32.0550796,
     "lng": 34.7678205
    }
+  ],
+  "cuisine": [
+   "sufgania"
   ]
  },
  {
@@ -3945,5 +3951,205 @@
     "lng": 34.7913062
    }
   ]
+ },
+ {
+  "id": "pate-and-puff",
+  "name": "Pâte & Puff",
+  "mapsName": "Pâte & Puff Masaryk 15",
+  "type": "Bakery",
+  "kinds": [
+   "bakery"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Masaryk Blvd 15",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Masaryk Blvd 15, Tel Aviv, Israel",
+    "lat": 32.0784471,
+    "lng": 34.778697
+   }
+  ]
+ },
+ {
+  "id": "urban-bakery",
+  "name": "Urban Bakery",
+  "mapsName": "Urban Bakery Nehama 9 Jaffa",
+  "type": "Bakery",
+  "kinds": [
+   "bakery",
+   "coffee"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Nehama 9 (Noga)",
+    "city": "Jaffa",
+    "country": "Israel",
+    "address": "Nehama 9, Tel Aviv, Israel",
+    "lat": 32.055997,
+    "lng": 34.760932
+   }
+  ],
+  "wantToGo": true
+ },
+ {
+  "id": "migdalor",
+  "name": "Migdalor",
+  "mapsName": "קפה מגדלור תל אביב",
+  "type": "Bakery",
+  "kinds": [
+   "coffee"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Lighthouse at the Yarkon mouth (Reading)",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Reading lighthouse, Tel Aviv, Israel",
+    "lat": 32.1005,
+    "lng": 34.7745
+   }
+  ],
+  "wantToGo": true,
+  "dishes": [
+   {
+    "name": "Sufganiya with chai tea",
+    "rating": 2
+   }
+  ]
+ },
+ {
+  "id": "roladin",
+  "name": "Roladin",
+  "mapsName": "רולדין דיזנגוף",
+  "type": "Bakery",
+  "kinds": [
+   "bakery",
+   "coffee"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Dizengoff",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Dizengoff, Tel Aviv, Israel",
+    "lat": 32.0750316,
+    "lng": 34.7753555
+   }
+  ],
+  "dice": true
+ },
+ {
+  "id": "mamie-bakery",
+  "name": "Mamie Bakery",
+  "mapsName": "Mamie bakery Basel",
+  "type": "Bakery",
+  "kinds": [
+   "bakery"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Basel St",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Basel, Tel Aviv, Israel",
+    "lat": 32.0899409,
+    "lng": 34.7791344
+   }
+  ],
+  "dice": true
+ },
+ {
+  "id": "hamotzi-lechem",
+  "name": "HaMotzi Lechem",
+  "mapsName": "המוציא לחם לוינסקי",
+  "type": "Bakery",
+  "kinds": [
+   "bakery"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Levinsky 40 (Levinsky Market)",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Levinsky 40, Tel Aviv, Israel",
+    "lat": 32.059624,
+    "lng": 34.772306
+   }
+  ],
+  "dice": true
+ },
+ {
+  "id": "nordinio",
+  "name": "Nordinio",
+  "mapsName": "Nordinio Nahalat Binyamin 27",
+  "type": "Bakery",
+  "kinds": [
+   "bakery",
+   "coffee"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Nahalat Binyamin 27",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Nahalat Binyamin 27, Tel Aviv, Israel",
+    "lat": 32.066687,
+    "lng": 34.770526
+   }
+  ],
+  "wantToGo": true
+ },
+ {
+  "id": "lechamim",
+  "name": "Lechamim",
+  "mapsName": "מאפיית לחמים החשמונאים 103",
+  "type": "Bakery",
+  "kinds": [
+   "bakery"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "HaHashmonaim 103",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "HaHashmonaim 103, Tel Aviv, Israel",
+    "lat": 32.0696374,
+    "lng": 34.7845755
+   }
+  ],
+  "wantToGo": true
  }
 ]
