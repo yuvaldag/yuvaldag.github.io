@@ -3972,6 +3972,14 @@
     "address": "Masaryk Blvd 15, Tel Aviv, Israel",
     "lat": 32.0784471,
     "lng": 34.778697
+   },
+   {
+    "street": "Tel Aviv Port (HaNamal)",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Tel Aviv Port, Tel Aviv, Israel",
+    "lat": 32.0986368,
+    "lng": 34.7742689
    }
   ]
  },
