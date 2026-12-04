@@ -4173,6 +4173,62 @@
     "address": "Marmorek 4, Tel Aviv, Israel",
     "lat": 32.0716423,
     "lng": 34.7796668
+   },
+   {
+    "street": "Kremnitzky 14 (Bitzaron)",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Kremnitzky 14, Tel Aviv, Israel",
+    "lat": 32.0668037,
+    "lng": 34.794474
+   },
+   {
+    "street": "Einstein 7 (Ramat Aviv)",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Einstein 7, Tel Aviv, Israel",
+    "lat": 32.112382,
+    "lng": 34.787183
+   },
+   {
+    "street": "Raoul Wallenberg 18 (Ramat HaHayal)",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Raoul Wallenberg 18, Tel Aviv, Israel",
+    "lat": 32.109636,
+    "lng": 34.837396
+   },
+   {
+    "street": "Maskit 25 (Herzliya Pituach)",
+    "city": "Herzliya",
+    "country": "Israel",
+    "address": "Maskit 25, Herzliya, Israel",
+    "lat": 32.1640133,
+    "lng": 34.8110391
+   },
+   {
+    "street": "Yael Rom 8",
+    "city": "Petah Tikva",
+    "country": "Israel",
+    "address": "Yael Rom 8, Petah Tikva, Israel",
+    "lat": 32.0986532,
+    "lng": 34.8815166
+   },
+   {
+    "street": "Naomi Shemer 5",
+    "city": "Kiryat Ono",
+    "country": "Israel",
+    "address": "Naomi Shemer 5, Kiryat Ono, Israel",
+    "lat": 32.035205,
+    "lng": 34.864089
+   },
+   {
+    "street": "HaOrgim 12 (factory store)",
+    "city": "Holon",
+    "country": "Israel",
+    "address": "HaOrgim 12, Holon, Israel",
+    "lat": 32.0096102,
+    "lng": 34.8018149
    }
   ]
  }
