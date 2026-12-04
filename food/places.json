@@ -4151,5 +4151,29 @@
    }
   ],
   "wantToGo": true
+ },
+ {
+  "id": "lechmanina",
+  "name": "Lechmanina",
+  "mapsName": "לחמנינה מרמורק 4",
+  "type": "Bakery",
+  "kinds": [
+   "bakery"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Marmorek 4 (by Habima Square)",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Marmorek 4, Tel Aviv, Israel",
+    "lat": 32.0716423,
+    "lng": 34.7796668
+   }
+  ]
  }
 ]
