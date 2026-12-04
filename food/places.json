@@ -3831,5 +3831,119 @@
     "lng": 34.9841807
    }
   ]
+ },
+ {
+  "id": "amore-mio",
+  "name": "Amore Mio",
+  "mapsName": "Amore Mio Ibn Gvirol 100",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "italian"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Ibn Gvirol 100",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Ibn Gvirol 100, Tel Aviv, Israel",
+    "lat": 32.0834474,
+    "lng": 34.7816799
+   }
+  ]
+ },
+ {
+  "id": "riaa-hifi",
+  "name": "RIAA HiFi",
+  "mapsName": "RIAA HiFi bar Tel Aviv",
+  "type": "Bar",
+  "kinds": [
+   "bar"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Derech Yafo 44 (Levinsky Market)",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Levinsky Market, Tel Aviv, Israel",
+    "lat": 32.0595101,
+    "lng": 34.7728557
+   }
+  ]
+ },
+ {
+  "id": "keton",
+  "name": "Keton",
+  "mapsName": "Keton Dizengoff 145",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "homefood"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Dizengoff 145",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Dizengoff 145, Tel Aviv, Israel",
+    "lat": 32.08277,
+    "lng": 34.773758
+   }
+  ]
+ },
+ {
+  "id": "sharcuterie",
+  "name": "Sharcuterie",
+  "mapsName": "שרקוטרי אלנבי 122",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "deli"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Allenby 122",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Allenby 122, Tel Aviv, Israel",
+    "lat": 32.0629906,
+    "lng": 34.7728423
+   }
+  ]
+ },
+ {
+  "id": "frankco",
+  "name": "FRANKCO",
+  "mapsName": "FRANKCO פרנקו היכל מנורה",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Menora Mivtachim Arena plaza (Yigal Alon 51)",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Yigal Alon 51, Tel Aviv, Israel",
+    "lat": 32.0611271,
+    "lng": 34.7913062
+   }
+  ]
  }
 ]
