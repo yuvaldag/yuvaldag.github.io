@@ -46,12 +46,12 @@
     "lat": 32.477339,
     "lng": 34.969242,
     "far": 3,
-    "vibe": 3
+    "vibe": 3,
+    "photos": [
+     "photos/shamna/outside.webp",
+     "photos/shamna/counter.webp"
+    ]
    }
-  ],
-  "photos": [
-   "photos/shamna/outside.webp",
-   "photos/shamna/counter.webp"
   ],
   "dishes": [
    {
@@ -257,11 +257,11 @@
     "lat": 32.067809,
     "lng": 34.767546,
     "far": 1,
-    "vibe": 2
+    "vibe": 2,
+    "photos": [
+     "photos/kafe-bashuk/bar.webp"
+    ]
    }
-  ],
-  "photos": [
-   "photos/kafe-bashuk/bar.webp"
   ]
  },
  {
@@ -297,14 +297,14 @@
     "lat": 32.071943,
     "lng": 34.773243,
     "far": 1,
-    "vibe": 0
+    "vibe": 0,
+    "photos": [
+     "photos/luca/outside.webp"
+    ]
    }
   ],
   "features": [
    "specialty"
-  ],
-  "photos": [
-   "photos/luca/outside.webp"
   ],
   "dishes": [
    {
@@ -562,12 +562,12 @@
     "far": 2,
     "vibe": 3,
     "lat": 32.474763,
-    "lng": 34.9793372
+    "lng": 34.9793372,
+    "photos": [
+     "photos/thai-underground/garden.webp",
+     "photos/thai-underground/inside.webp"
+    ]
    }
-  ],
-  "photos": [
-   "photos/thai-underground/garden.webp",
-   "photos/thai-underground/inside.webp"
   ],
   "dishes": [
    {
@@ -815,11 +815,11 @@
     "far": 1,
     "vibe": 3,
     "lat": 32.068174,
-    "lng": 34.766562
+    "lng": 34.766562,
+    "photos": [
+     "photos/caffe-tamati/counter.webp"
+    ]
    }
-  ],
-  "photos": [
-   "photos/caffe-tamati/counter.webp"
   ]
  },
  {
@@ -848,13 +848,13 @@
     "country": "Israel",
     "address": "Bialik 27, Tel Aviv, Israel",
     "lat": 32.073403,
-    "lng": 34.77099
+    "lng": 34.77099,
+    "photos": [
+     "photos/amita/bialik-garden.webp",
+     "photos/amita/bialik-inside.webp",
+     "photos/amita/bialik-counter.webp"
+    ]
    }
-  ],
-  "photos": [
-   "photos/amita/bialik-garden.webp",
-   "photos/amita/bialik-inside.webp",
-   "photos/amita/bialik-counter.webp"
   ],
   "dishes": [
    {
@@ -1267,11 +1267,11 @@
     "address": "Ramat Aviv Mall, Einstein 40, Tel Aviv, Israel",
     "lat": 32.1124,
     "lng": 34.7966,
-    "far": 1
+    "far": 1,
+    "photos": [
+     "photos/factory-54-cafe/seating.webp"
+    ]
    }
-  ],
-  "photos": [
-   "photos/factory-54-cafe/seating.webp"
   ]
  },
  {
@@ -2016,12 +2016,12 @@
     "far": 2,
     "vibe": 3,
     "lat": 32.477858,
-    "lng": 34.978874
+    "lng": 34.978874,
+    "photos": [
+     "photos/blooms/cart.webp",
+     "photos/blooms/seating.webp"
+    ]
    }
-  ],
-  "photos": [
-   "photos/blooms/cart.webp",
-   "photos/blooms/seating.webp"
   ],
   "dishes": [
    {
@@ -2220,10 +2220,6 @@
    "specialty"
   ],
   "description": "",
-  "photos": [
-   "photos/rooster/outside.webp",
-   "photos/rooster/counter.webp"
-  ],
   "dishes": [
    {
     "name": "Espresso",
@@ -2242,7 +2238,11 @@
     "far": 1,
     "vibe": 2,
     "lat": 32.4749962,
-    "lng": 34.975139
+    "lng": 34.975139,
+    "photos": [
+     "photos/rooster/outside.webp",
+     "photos/rooster/counter.webp"
+    ]
    }
   ]
  },
@@ -2314,10 +2314,6 @@
    "specialty"
   ],
   "description": "Great spot to work with a laptop, fair prices for the city; known for its carrot cake.",
-  "photos": [
-   "photos/nachmani/inside.webp",
-   "photos/nachmani/outside.webp"
-  ],
   "dishes": [
    {
     "name": "Batch brew (iced)",
@@ -2334,7 +2330,11 @@
     "country": "Israel",
     "address": "Nachmani 36, Tel Aviv, Israel",
     "lat": 32.065142,
-    "lng": 34.777509
+    "lng": 34.777509,
+    "photos": [
+     "photos/nachmani/inside.webp",
+     "photos/nachmani/outside.webp"
+    ]
    }
   ]
  },
@@ -2390,11 +2390,11 @@
     "lat": 32.069804,
     "lng": 34.771334,
     "far": 2,
-    "vibe": 0
+    "vibe": 0,
+    "photos": [
+     "photos/hayafim-vehamitzim/stand.webp"
+    ]
    }
-  ],
-  "photos": [
-   "photos/hayafim-vehamitzim/stand.webp"
   ],
   "dishes": [
    {
@@ -3091,11 +3091,11 @@
     "address": "Montefiore 27, Tel Aviv, Israel",
     "lat": 32.0656701,
     "lng": 34.7726772,
-    "vibe": 3
+    "vibe": 3,
+    "photos": [
+     "photos/isla-coffee/inside.webp"
+    ]
    }
-  ],
-  "photos": [
-   "photos/isla-coffee/inside.webp"
   ],
   "dishes": [
    {
@@ -3230,9 +3230,6 @@
    "cozy"
   ],
   "description": "Chill and nice vibe, great specialty coffee.",
-  "photos": [
-   "photos/tfwc/inside.webp"
-  ],
   "locations": [
    {
     "street": "Pinchas Ben Yair 8",
@@ -3240,7 +3237,10 @@
     "country": "Israel",
     "address": "Pinchas Ben Yair 8, Tel Aviv-Yafo, Israel",
     "lat": 32.054441,
-    "lng": 34.756989
+    "lng": 34.756989,
+    "photos": [
+     "photos/tfwc/inside.webp"
+    ]
    }
   ],
   "dishes": [
@@ -3301,9 +3301,6 @@
    "indian"
   ],
   "description": "",
-  "photos": [
-   "photos/masala/inside.webp"
-  ],
   "dishes": [
    {
     "name": "Butter chicken",
@@ -3327,7 +3324,10 @@
     "country": "Israel",
     "address": "Jabotinsky 99, Ramat Gan, Israel",
     "lat": 32.0889598,
-    "lng": 34.8151131
+    "lng": 34.8151131,
+    "photos": [
+     "photos/masala/inside.webp"
+    ]
    }
   ]
  },
@@ -3712,10 +3712,6 @@
    "specialty"
   ],
   "description": "",
-  "photos": [
-   "photos/portofino/outside.webp",
-   "photos/portofino/bar.webp"
-  ],
   "locations": [
    {
     "street": "Ussishkin 56",
@@ -3723,7 +3719,11 @@
     "country": "Israel",
     "address": "Ussishkin 56, Ramat HaSharon, Israel",
     "lat": 32.1425473,
-    "lng": 34.8438518
+    "lng": 34.8438518,
+    "photos": [
+     "photos/portofino/outside.webp",
+     "photos/portofino/bar.webp"
+    ]
    }
   ]
  },
@@ -3974,12 +3974,12 @@
     "lng": 34.778697
    },
    {
-    "street": "Tel Aviv Port (HaNamal)",
+    "street": "Hangar 1, Tel Aviv Port (HaNamal)",
     "city": "Tel Aviv",
     "country": "Israel",
-    "address": "Tel Aviv Port, Tel Aviv, Israel",
-    "lat": 32.0986368,
-    "lng": 34.7742689
+    "address": "Hangar 1, Tel Aviv Port, Tel Aviv, Israel",
+    "lat": 32.095042,
+    "lng": 34.772438
    }
   ]
  },
