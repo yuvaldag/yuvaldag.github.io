@@ -4239,5 +4239,54 @@
     "lng": 34.8018149
    }
   ]
+ },
+ {
+  "id": "kadosh",
+  "name": "Kadosh",
+  "mapsName": "Kadosh Café Patisserie Shlomzion HaMalka 6",
+  "type": "Bakery",
+  "kinds": [
+   "bakery",
+   "coffee"
+  ],
+  "cuisine": [
+   "sufgania"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Shlomzion HaMalka 6",
+    "city": "Jerusalem",
+    "country": "Israel",
+    "address": "Shlomzion HaMalka 6, Jerusalem, Israel",
+    "lat": 31.7800822,
+    "lng": 35.2216761
+   }
+  ]
+ },
+ {
+  "id": "sharcuteria-petah-tikva",
+  "name": "Sharcuteria",
+  "mapsName": "שרקוטריה השחם 30א פתח תקווה",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "deli"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "HaShaham 30A (Ramat Siv)",
+    "city": "Petah Tikva",
+    "country": "Israel",
+    "address": "HaShaham 30A, Petah Tikva, Israel",
+    "lat": 32.0872744,
+    "lng": 34.8587091
+   }
+  ]
  }
 ]
