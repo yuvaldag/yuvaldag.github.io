@@ -942,6 +942,9 @@ const LEMMAS = [
   example: () => ({dim: 2, key: 'linear2', params: {a1: 1, a2: 0.6}, x0: [0.6, 0.5], etaRule: 'lip', Th: 100, dom: {type: 'ballinf', r: 1}, run: 100})},
 ];
 const LEMMA = Object.fromEntries(LEMMAS.map(l => [l.id, l]));
+// Results from lectures not yet taught are kept but hidden; remove a lecture from this list to show its results.
+const HIDDEN_LECTURES = ['Lecture 8.1'];
+const shownLemma = id => LEMMA[id] && !HIDDEN_LECTURES.includes(LEMMA[id].lec);
 /* ---------------- what each result is about: a point, a single step, or a run; and its example in 1D and 2D ---------------- */
 const LMODE = {'l6-quad': 'run', 'l6-upper': 'point', 'l7-descent': 'step', 'l7-closer': 'step', 'l7-progress': 'step', 'l7-rate': 'run', 'l8-lower': 'run',
   'l8-qlb': 'point', 'l8-unique': 'point', 'l8-gap': 'point', 'l8-contraction': 'step', 'l8-rate': 'run', 'l8-lip': 'run', 'l8-avgconst': 'run', 'l8-dist': 'step',
@@ -1999,7 +2002,7 @@ function renderFnInfo() {
   ];
   if (c.alpha > 0 && isF(c.beta)) chips.push(chip(null, `κ = β/α = ${fmt(c.beta / c.alpha)}`));
   const xs = S.xstar ? `$x^*=${S.dim === 1 ? fmt(S.xstar[0]) : `(${fmt(S.xstar[0])},\\ ${fmt(S.xstar[1])})`}$, $f(x^*)=${fmt(S.fstar)}$`.replace(/−/g, '-').replace(/·10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (m, e) => `\\cdot10^{${e.split('').map(ch => Object.keys(SUP).find(k => SUP[k] === ch)).join('')}}`) : esc(S.optNote || 'no minimizer');
-  const rel = (fn.lemmas || []).filter(id => LEMMA[id]).map(id => `<button class="btn link" data-lemma="${id}">${esc(LEMMA[id].name)}</button>`).join(' · ');
+  const rel = (fn.lemmas || []).filter(shownLemma).map(id => `<button class="btn link" data-lemma="${id}">${esc(LEMMA[id].name)}</button>`).join(' · ');
   $('#fnFormula').innerHTML = fn.tex ? `$${fn.tex}$` : `<code class="mono" style="white-space:pre-wrap;word-break:break-word;font-size:13px">f(${S.dim === 1 ? 'x' : 'x₁, x₂'}) = ${esc(fn.exprSrc)}</code>`;
   typeset($('#fnFormula'));
   $('#fnProps').innerHTML = chips.join('') + ((S.constNotes || []).length ? `<span class="hint" style="margin:2px 0 0;flex-basis:100%">${esc(S.constNotes.join(' '))}</span>` : '');
@@ -2044,7 +2047,7 @@ function renderShowPanel() {
   const n = Object.values(S.over).filter(Boolean).length; $('#sumShow').textContent = n ? `${n} on` : '';
 }
 function renderLemmaSelect() {
-  const groups = {}; for (const l of LEMMAS) (groups[l.lec] ||= []).push(l);
+  const groups = {}; for (const l of LEMMAS) if (shownLemma(l.id)) (groups[l.lec] ||= []).push(l);
   $('#lemmaSel').innerHTML = `<option value="none">— none: just explore —</option>` + Object.entries(groups).map(([g, ls]) => `<optgroup label="${g}">${ls.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('')}</optgroup>`).join('');
   $('#lemmaSel').value = S.lemma;
 }
