@@ -10,6 +10,7 @@ mirrored in `food/places.json`. Write both whenever you add or change a place.
 - When the owner does give a description, use their words (light grammar fixes only).
 - The same goes for dish names, ratings and prices: don't invent them. If a rating
   isn't given, use 2 (🙂 Good) and say so in your reply.
+- A dish the owner *wants to try* gets `"rating": 0` (🎯); it shows under "Want to try".
 
 ## Lists
 - "!" = been / really like it (no `wantToGo`), "?" = `"wantToGo": true`,
