@@ -4349,5 +4349,115 @@
     "lng": 34.8845633
    }
   ]
+ },
+ {
+  "id": "ben-ami",
+  "name": "Ben Ami",
+  "mapsName": "בן עמי קונדיטוריה הרצליה",
+  "type": "Bakery",
+  "kinds": [
+   "bakery"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "HaManofim 11 (Herzliya Pituach)",
+    "city": "Herzliya",
+    "country": "Israel",
+    "address": "HaManofim 11, Herzliya, Israel",
+    "lat": 32.160589,
+    "lng": 34.8077301
+   }
+  ]
+ },
+ {
+  "id": "cafe-pitzi",
+  "name": "Cafe Pitzi",
+  "mapsName": "קפה פיצי בית הבאר רמת השרון",
+  "type": "Coffee",
+  "kinds": [
+   "coffee",
+   "bakery"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "HaBe'er 4 (Beit HaBe'er, Neve Gan)",
+    "city": "Ramat HaSharon",
+    "country": "Israel",
+    "address": "HaBe'er 4, Ramat HaSharon, Israel",
+    "lat": 32.1247395,
+    "lng": 34.8180898
+   }
+  ]
+ },
+ {
+  "id": "galis",
+  "name": "Gali's",
+  "mapsName": "גלי'ס קונדיטוריה כפר סבא",
+  "type": "Bakery",
+  "kinds": [
+   "bakery",
+   "dessert"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "HaTaas 20",
+    "city": "Kfar Saba",
+    "country": "Israel",
+    "address": "HaTaas 20, Kfar Saba, Israel",
+    "lat": 32.1748122,
+    "lng": 34.9299836
+   }
+  ]
+ },
+ {
+  "id": "salon-yevani",
+  "name": "Salon Yevani",
+  "mapsName": "סלון יווני מלון דניאל הרצליה",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "greek"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Eli Landau 60 (Daniel Hotel)",
+    "city": "Herzliya",
+    "country": "Israel",
+    "address": "Eli Landau 60, Herzliya, Israel",
+    "lat": 32.1719514,
+    "lng": 34.8005933
+   }
+  ]
+ },
+ {
+  "id": "guzh-and-daniel",
+  "name": "Guzh & Daniel",
+  "mapsName": "גוז' ודניאל בני ציון",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Anshei Bereshit 39",
+    "city": "Bnei Zion",
+    "country": "Israel",
+    "address": "Anshei Bereshit 39, Bnei Zion, Israel",
+    "lat": 32.2224257,
+    "lng": 34.8686041
+   }
+  ]
  }
 ]
