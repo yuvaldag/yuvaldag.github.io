@@ -4288,5 +4288,66 @@
     "lng": 34.8587091
    }
   ]
+ },
+ {
+  "id": "rony-fool",
+  "name": "Rony Fool",
+  "mapsName": "רוני פול בת ים",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "hummus"
+  ],
+  "description": "",
+  "photos": [
+   "photos/rony-fool/counter.webp",
+   "photos/rony-fool/seating.webp",
+   "photos/rony-fool/kitchen.webp"
+  ],
+  "dishes": [
+   {
+    "name": "Hummus with egg",
+    "rating": 2,
+    "photo": "photos/rony-fool/hummus-egg.webp",
+    "when": "2026-12"
+   },
+   {
+    "name": "Masabacha",
+    "rating": 0
+   }
+  ],
+  "locations": [
+   {
+    "street": "Anilevich 41",
+    "city": "Bat Yam",
+    "country": "Israel",
+    "address": "Anilevich 41, Bat Yam, Israel",
+    "lat": 32.0220293,
+    "lng": 34.7543002
+   }
+  ]
+ },
+ {
+  "id": "beerz",
+  "name": "BeerZ",
+  "mapsName": "BeerZ בירז פתח תקווה",
+  "type": "Bar",
+  "kinds": [
+   "bar"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Frumkin 15",
+    "city": "Petah Tikva",
+    "country": "Israel",
+    "address": "Frumkin 15, Petah Tikva, Israel",
+    "lat": 32.0926478,
+    "lng": 34.8845633
+   }
+  ]
  }
 ]
