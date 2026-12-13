@@ -4369,6 +4369,22 @@
     "lat": 32.160589,
     "lng": 34.8077301
    }
+  ],
+  "dishes": [
+   {
+    "name": "\"Savta Zahava\" cheesecake",
+    "rating": 0
+   },
+   {
+    "name": "Belgian chocolate marquise (bar)",
+    "rating": 0,
+    "price": "84"
+   },
+   {
+    "name": "Mushroom or sweet potato quiche (small)",
+    "rating": 0,
+    "price": "49"
+   }
   ]
  },
  {
@@ -4391,6 +4407,12 @@
     "lat": 32.1247395,
     "lng": 34.8180898
    }
+  ],
+  "dishes": [
+   {
+    "name": "Zucchini patty baguette",
+    "rating": 0
+   }
   ]
  },
  {
@@ -4412,6 +4434,17 @@
     "address": "HaTaas 20, Kfar Saba, Israel",
     "lat": 32.1748122,
     "lng": 34.9299836
+   }
+  ],
+  "dishes": [
+   {
+    "name": "Nougatine mousse (bar)",
+    "rating": 0
+   },
+   {
+    "name": "Mille-feuille (bar)",
+    "rating": 0,
+    "price": "79"
    }
   ]
  },
@@ -4437,6 +4470,24 @@
     "lat": 32.1719514,
     "lng": 34.8005933
    }
+  ],
+  "dishes": [
+   {
+    "name": "Spanakopita",
+    "rating": 0
+   },
+   {
+    "name": "Crispy feta with onion jam, honey and oregano",
+    "rating": 0
+   },
+   {
+    "name": "Stuffed vine leaves on tzatziki",
+    "rating": 0
+   },
+   {
+    "name": "Grilled fish",
+    "rating": 0
+   }
   ]
  },
  {
@@ -4457,6 +4508,20 @@
     "address": "Anshei Bereshit 39, Bnei Zion, Israel",
     "lat": 32.2224257,
     "lng": 34.8686041
+   }
+  ],
+  "dishes": [
+   {
+    "name": "Mushroom skewer with crème fraîche and mushroom balsamic",
+    "rating": 0
+   },
+   {
+    "name": "Sirloin carpaccio",
+    "rating": 0
+   },
+   {
+    "name": "Yeast-cake bread pudding with salted almond toffee and vanilla ice cream",
+    "rating": 0
    }
   ]
  }
