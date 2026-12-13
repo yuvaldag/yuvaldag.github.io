@@ -4524,5 +4524,121 @@
     "rating": 0
    }
   ]
+ },
+ {
+  "id": "obi",
+  "name": "Obi",
+  "mapsName": "OBI אובי יבנה 31",
+  "type": "Restaurant & Bar",
+  "kinds": [
+   "restaurant",
+   "bar"
+  ],
+  "cuisine": [
+   "japanese"
+  ],
+  "features": [
+   "romantic"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "hours": {
+   "0": [
+    "19:00-00:30"
+   ],
+   "1": [
+    "19:00-00:30"
+   ],
+   "2": [
+    "19:00-00:30"
+   ],
+   "3": [
+    "19:00-00:30"
+   ],
+   "4": [
+    "19:00-00:30"
+   ],
+   "5": [
+    "19:00-00:30"
+   ],
+   "6": [
+    "19:00-00:30"
+   ]
+  },
+  "locations": [
+   {
+    "street": "Yavne 31",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Yavne 31, Tel Aviv, Israel",
+    "lat": 32.063042,
+    "lng": 34.774299
+   }
+  ]
+ },
+ {
+  "id": "meltzer",
+  "name": "Meltzer Beer House",
+  "mapsName": "מלצר בית בירה ראשון לציון",
+  "type": "Bar",
+  "kinds": [
+   "bar"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "hours": {
+   "0": [
+    "16:00-01:00"
+   ],
+   "1": [
+    "16:00-01:00"
+   ],
+   "2": [
+    "16:00-01:00"
+   ],
+   "3": [
+    "16:00-01:00"
+   ],
+   "4": [
+    "16:00-01:00"
+   ],
+   "5": [
+    "12:00-01:00"
+   ],
+   "6": [
+    "16:00-01:00"
+   ]
+  },
+  "locations": [
+   {
+    "street": "Ben Gurion Blvd 4",
+    "city": "Rishon LeZion",
+    "country": "Israel",
+    "address": "Ben Gurion Blvd 4, Rishon LeZion, Israel",
+    "lat": 31.971376,
+    "lng": 34.791045
+   }
+  ]
+ },
+ {
+  "id": "schnitt",
+  "name": "Schnitt",
+  "mapsName": "Schnitt Brewing Company HaArba'a 12",
+  "type": "Bar",
+  "kinds": [
+   "bar"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "HaArba'a 12",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "HaArba'a 12, Tel Aviv, Israel",
+    "lat": 32.0701652,
+    "lng": 34.7838447
+   }
+  ]
  }
 ]
