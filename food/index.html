@@ -846,6 +846,13 @@ details.legend[open]>summary::after{transform:rotate(180deg)}
 .litems{display:flex;flex-wrap:wrap;gap:4px 18px}
 .lrow{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.93rem}
 .state{color:var(--muted);padding:24px 0}
+.openb{font-size:.78rem;font-weight:600;color:#a33}.openb.on{color:#1d7a3a}
+@media (prefers-color-scheme:dark){.openb{color:#f08a8a}.openb.on{color:#6fd08f}}
+.hours h4{margin:10px 0 4px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hours table{border-collapse:collapse;font-size:.88rem}.hours th{text-align:left;font-weight:500;padding:1px 14px 1px 0;color:var(--muted)}.hours td{padding:1px 0}
+.hours tr.today th,.hours tr.today td{font-weight:700;color:var(--fg)}
+.openf{gap:6px}.openf select,.openf input{font:inherit;font-size:.86rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-height:32px}
+.edhours{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
 .morebar{list-style:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:16px 0}
 .morebar .mcount{color:var(--muted);font-size:.9rem;width:100%;text-align:center}
 /* locate button + location help */
@@ -1031,6 +1038,11 @@ async function loadMealPhotos(pid){
   await Promise.all(need.map(async m => { try{ const d = await fb.fs.getDoc(fb.fs.doc(fb.db,"mealPhotos",m.id)); if(d.exists()) mealPhotos[m.id] = d.data().img; }catch(e){} }));
   renderList();
 }
+function hoursHtml(p, locs){
+  const h = hoursOf(p, locs && locs[0]); if(!h) return "";
+  const today = new Date().getDay();
+  return `<div class="hours"><h4>Opening hours</h4><table>${[0,1,2,3,4,5,6].map(d=>`<tr${d===today?' class="today"':""}><th>${DAYS[d]}</th><td>${esc(dayLine(h,d))}</td></tr>`).join("")}</table></div>`;
+}
 function dishesHtml(p){
   const ds = dishesOf(p); if(!ds.length) return "";
   const row = (d,i) => { const f = DISH_FACE[d.rating]||DISH_FACE[2];
@@ -1111,7 +1123,45 @@ const mapsUrl = (p,l) => l.gmaps ? l.gmaps
   : (typeof l.lat==="number" && typeof l.lng==="number")
     ? `https://www.google.com/maps/search/${encodeURIComponent(mapsName(p))}/@${l.lat},${l.lng},18z`
     : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([mapsName(p), l.street, l.city].filter(Boolean).join(", "));
-const locMatch = (p,l) =>
+/* ---------- opening hours ----------
+   place.hours (or location.hours for a branch) = {"0":["07:30-16:30"], …, "6":[]} with 0 = Sunday.
+   A missing or empty day means closed that day; no hours object means "unknown". A range that ends
+   past midnight ("18:00-01:00") runs into the next morning. */
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const DAYS_LONG = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const hoursOf = (p,l) => (l && l.hours && typeof l.hours==="object") ? l.hours : (p.hours && typeof p.hours==="object") ? p.hours : null;
+const toMin = t => { const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(String(t).trim()); return m ? (+m[1])*60 + (+(m[2]||0)) : null; };
+function rangesOn(h, d){
+  return (Array.isArray(h[d]) ? h[d] : Array.isArray(h[String(d)]) ? h[String(d)] : []).map(r => {
+    const [a,b] = String(r).split("-"); let s = toMin(a), e = toMin(b);
+    if(s===null || e===null) return null; if(e <= s) e += 1440; return [s,e]; }).filter(Boolean);
+}
+function openAt(h, day, min){
+  if(rangesOn(h, day).some(([s,e]) => min >= s && min < e)) return true;
+  const prev = (day+6)%7; return rangesOn(h, prev).some(([s,e]) => e > 1440 && min + 1440 < e);
+}
+const openOnDay = (h, day) => rangesOn(h, day).length > 0;
+const nowDM = () => { const d = new Date(); return [d.getDay(), d.getHours()*60 + d.getMinutes()]; };
+const fmtMin = m => { m %= 1440; return `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`; };
+function openNowInfo(h){
+  const [d, m] = nowDM();
+  for(const [s,e] of rangesOn(h, d)) if(m >= s && m < e) return {open:true, until:fmtMin(e)};
+  for(const [s,e] of rangesOn(h, (d+6)%7)) if(e > 1440 && m + 1440 < e) return {open:true, until:fmtMin(e)};
+  return {open:false};
+}
+const dayLine = (h, d) => { const rs = Array.isArray(h[d]) ? h[d] : Array.isArray(h[String(d)]) ? h[String(d)] : []; return rs.length ? rs.join(", ") : "Closed"; };
+/* "Open" filter: mode "" (any) | "now" | "today" | "day" (+ day, optional time) */
+const OPENF = {mode:"", day:new Date().getDay(), time:""};
+function openMatch(p,l){
+  if(!OPENF.mode) return true;
+  const h = hoursOf(p,l); if(!h) return false;
+  const [d, m] = nowDM();
+  if(OPENF.mode==="now") return openAt(h, d, m);
+  if(OPENF.mode==="today") return openOnDay(h, d);
+  const t = toMin(OPENF.time);
+  return t===null ? openOnDay(h, OPENF.day) : openAt(h, OPENF.day, t);
+}
+const locMatch = (p,l) => openMatch(p,l) &&
   (!F.type.size || kindsOf(p).some(k => F.type.has(k))) &&
   (!F.cuis.size || cuisineOf(p).some(k => F.cuis.has(k))) &&
   (!F.far.size  || F.far.has(Number(l.far))) &&
@@ -1236,7 +1286,7 @@ async function autoNearby(){
 function goToMe(){
   locate(() => { if(sortMode==="near") renderList(); showMe(15); });
 }
-const anyFilter = () => F.type.size+F.cuis.size+F.far.size+F.vibe.size+F.city.size+F.country.size > 0;
+const anyFilter = () => F.type.size+F.cuis.size+F.far.size+F.vibe.size+F.city.size+F.country.size > 0 || !!OPENF.mode;
 function visible(){
   return places.filter(shown).map(p => ({p, locs: locsOf(p).filter(l => locMatch(p,l))})).filter(x => x.locs.length);
 }
@@ -1274,6 +1324,11 @@ function renderFilters(){
         ${[...geo[c]].sort().map(ct=>`<button class="ddopt ddcity" role="menuitemcheckbox" data-city="${esc(ct)}" aria-checked="${F.city.has(ct)||F.country.has(c)}"${F.country.has(c)?" disabled":""}>${esc(ct)}<span class="tick">✓</span></button>`).join("")}`).join("")}
         <div class="ddfoot"><button class="linkbtn" id="placeclear">Clear</button><button class="linkbtn" id="placedone">Done</button></div></div>`:""}
     </div></div>
+    <div class="fgroup"><span class="flabel">Open</span><div class="fchips openf">
+      <select id="openmode" aria-label="Open when">${[["","Any time"],["now","Open now"],["today","Open today"],["day","On a day…"]].map(([v,t])=>`<option value="${v}"${OPENF.mode===v?" selected":""}>${t}</option>`).join("")}</select>
+      ${OPENF.mode==="day"?`<select id="openday" aria-label="Day">${DAYS_LONG.map((n,i)=>`<option value="${i}"${OPENF.day===i?" selected":""}>${n}</option>`).join("")}</select>
+      <input id="opentime" type="time" value="${esc(OPENF.time)}" aria-label="At what time (optional)">`:""}
+    </div>${OPENF.mode?`<span class="cmeta">Only places with known hours</span>`:""}</div>
     </div>
     <div class="fbar"><span id="fcount"></span>${anyFilter()?`<button class="linkbtn" id="fclear">Clear filters</button>`:""}</div>`;
 }
@@ -1287,6 +1342,12 @@ function renderSort(){
 document.getElementById("sortbar").addEventListener("click", e => {
   const s = e.target.closest("#sortdef,#sortnear"); if(!s) return;
   if(s.id==="sortdef"){ sortMode="default"; try{ localStorage.setItem("food-sort","type"); }catch(x){} renderAll(false); } else { try{ localStorage.removeItem("food-sort"); }catch(x){} askLocation(); }
+});
+document.getElementById("filters").addEventListener("change", e => {
+  const id = e.target.id;
+  if(id==="openmode"){ OPENF.mode = e.target.value; if(OPENF.mode==="day"){ OPENF.day = new Date().getDay(); OPENF.time = ""; } renderAll(true); }
+  else if(id==="openday"){ OPENF.day = Number(e.target.value); renderAll(true); }
+  else if(id==="opentime"){ OPENF.time = e.target.value; renderAll(true); }
 });
 document.getElementById("filters").addEventListener("click", e => {
   if(e.target.closest("#cuisbtn")){ cuisOpen = !cuisOpen; placeOpen = false; renderFilters(); renderList(); return; }
@@ -1314,7 +1375,7 @@ document.getElementById("filters").addEventListener("click", e => {
   if(s){ if(s.id==="sortdef"){ sortMode="default"; try{ localStorage.setItem("food-sort","type"); }catch(x){} renderAll(false); } else { try{ localStorage.removeItem("food-sort"); }catch(x){} askLocation(); } return; }
   const sh = e.target.closest("[data-show]");
   if(sh){ const k = sh.dataset.show; showSet[k] = !showSet[k]; try{ localStorage.setItem("food-show2", JSON.stringify(showSet)); }catch(e2){} renderAll(true); return; }
-  if(e.target.id==="fclear"){ for(const k in F) F[k].clear(); renderAll(true); }
+  if(e.target.id==="fclear"){ for(const k in F) F[k].clear(); OPENF.mode = ""; renderAll(true); }
 });
 
 /* ---------- list ---------- */
@@ -1361,14 +1422,16 @@ function _renderList(){
   document.getElementById("fcount").textContent = anyFilter() ? `${vis.length} of ${total} places` : `${total} places`;
   if(!vis.length){ list.innerHTML = `<li class="state">Nothing matches these filters.</li>`; return; }
   const near = sortMode==="near" && myPos;
-  const key = JSON.stringify([F, sortMode, showSet], (k,v)=> v instanceof Set ? [...v].sort() : v);
+  const key = JSON.stringify([F, sortMode, showSet, OPENF], (k,v)=> v instanceof Set ? [...v].sort() : v);
   if(key !== listKey){ listKey = key; listLimit = PAGE; }
   if(jumpTo){ const i = vis.findIndex(x=>x.p.id===jumpTo); if(i >= listLimit) listLimit = i+1; jumpTo = null; }
   const rest = vis.length - listLimit;
   list.innerHTML = vis.slice(0, listLimit).map(({p,locs}) => {
     const l0 = locs[0], open = openItem.has(p.id), nC = commentsFor(p.id).length;
     const where = l => [l.street, l.city].filter(Boolean).map(esc).join(", ");
-    const sub = `${near?`<span class="dist">${fmtKm(locKm(l0))}</span> · `:""}${where(l0)}${locs.length>1?` <span class="more">+${locs.length-1} more</span>`:""}${nC?` <span class="ccount" title="${nC} comment${nC>1?"s":""}">${CMT_SVG}${nC}</span>`:""}`;
+    const h0 = hoursOf(p,l0), on = h0 ? openNowInfo(h0) : null;
+    const openTag = on ? (on.open ? `<span class="openb on">Open now · until ${on.until}</span> · ` : `<span class="openb">Closed now</span> · `) : "";
+    const sub = `${openTag}${near?`<span class="dist">${fmtKm(locKm(l0))}</span> · `:""}${where(l0)}${locs.length>1?` <span class="more">+${locs.length-1} more</span>`:""}${nC?` <span class="ccount" title="${nC} comment${nC>1?"s":""}">${CMT_SVG}${nC}</span>`:""}`;
     return `
     <li class="item${open?" open":""}" id="place-${esc(p.id)}">
       <div class="top" data-act="tog" data-p="${esc(p.id)}">
@@ -1384,6 +1447,7 @@ function _renderList(){
           <span class="where">${l.street?`<span>${esc(l.street)}</span>`:""}${l.city?`<span class="city">${l.street?", ":""}${esc(l.city)}</span>`:""}${near?` <span class="dist">· ${fmtKm(locKm(l))}</span>`:""}</span>
           <span class="icons">${distIcon(l.far)}${vibeIcon(l.vibe)}</span>
           <a class="map" href="${mapsUrl(p,l)}" target="_blank" rel="noopener" aria-label="Open ${esc(p.name)}${l.street?" on "+esc(l.street):""} in Google Maps">${MAP_SVG}Map</a></li>${locs.length>1 && locPhotos(l).length ? `<li class="lgal">${galleryHtml(p, l, "small")}</li>` : ""}`).join("")}</ul>
+        ${hoursHtml(p, locs)}
         ${dishesHtml(p)}
         ${mealsHtml(p)}
         ${renderComments(p)}
@@ -1899,6 +1963,8 @@ function openEditor(pid, pre){
     <div class="checks"><label><input type="checkbox" name="want"${p?.wantToGo?" checked":""}>${WANT_ICON} Want to go (haven't been yet)</label>
       <label><input type="checkbox" name="dice"${p?.dice?" checked":""}>${DICE_ICON} Fun to go, but the quality might be below my strict standard</label></div>
     <label>Description<textarea name="description">${esc(p?.description||"")}</textarea></label>
+    <fieldset><legend>Opening hours</legend><span class="cmeta">e.g. 08:00-16:00, 19:00-23:00 · leave a day empty if closed · leave all empty if unknown</span>
+      <div class="edhours">${DAYS_LONG.map((n,i)=>`<label for="edh${i}">${n}</label><input id="edh${i}" name="hours${i}" placeholder="Closed" value="${esc(p?.hours ? (Array.isArray(p.hours[i]??p.hours[String(i)]) ? (p.hours[i]??p.hours[String(i)]).join(", ") : "") : "")}">`).join("")}</div></fieldset>
     <div id="ed-dishes">${dishesOf(p||{}).map(dishFields).join("")}</div>
     <div><button type="button" class="linkbtn" data-ed="adddish">＋ Add a dish</button> <button type="button" class="linkbtn" data-ed="addwant">🎯 Add a dish I want to try</button></div>
     <div id="ed-locs">${(p ? locsOf(p) : [{}]).map(locFields).join("")}</div>
@@ -1963,6 +2029,13 @@ edf.addEventListener("submit", async e => {
   const dishes = [...document.querySelectorAll("#ed-dishes fieldset")].map(fs => { const g = n => fs.querySelector(`[name="${n}"]`).value.trim();
     const d = {name:g("dname"), rating:Number(g("drating"))}; if(g("dphoto")) d.photo = g("dphoto"); if(g("dprice")){ d.price = g("dprice"); d.when = g("dwhen") || thisMonth(); } if(g("durl")) d.url = g("durl"); return d; }).filter(d => d.name);
   if(dishes.length) data.dishes = dishes;
+  const hrs = {}; let anyH = false, badH = "";
+  for(let i=0;i<7;i++){ const v = String(f.get("hours"+i)||"").trim();
+    const rs = v ? v.split(/[,;]+/).map(x=>x.trim().replace(/\s+/g,"").replace(/[–—]/g,"-")).filter(Boolean) : [];
+    for(const r of rs) if(!/^\d{1,2}(:\d{2})?-\d{1,2}(:\d{2})?$/.test(r)) badH = `${DAYS_LONG[i]}: "${r}"`;
+    hrs[String(i)] = rs; if(rs.length) anyH = true; }
+  if(badH){ err.textContent = `Hours should look like 08:00-16:00 (${badH}).`; return; }
+  if(anyH) data.hours = hrs;
   let id = edId;
   if(!id){ id = slug(data.name); let i = 2; while(places.some(x=>x.id===id)) id = slug(data.name)+"-"+(i++); }
   err.textContent = "Saving…";

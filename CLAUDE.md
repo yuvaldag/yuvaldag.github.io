@@ -12,6 +12,15 @@ mirrored in `food/places.json`. Write both whenever you add or change a place.
   isn't given, use 2 (🙂 Good) and say so in your reply.
 - A dish the owner *wants to try* gets `"rating": 0` (🎯); it shows under "Want to try".
 
+## Opening hours (new places only)
+- When adding a NEW place, look up its opening hours (Google listing, the place's site,
+  Wolt, Time Out…) and save them as `"hours": {"0": ["07:30-16:30"], …, "6": []}`
+  (0 = Sunday … 6 = Saturday, 24h "HH:MM-HH:MM", several ranges allowed, `[]` = closed,
+  a range past midnight like "18:00-01:00" is fine). Same in Firestore and places.json.
+- If you can't find reliable hours, leave `hours` out and say so. Don't add hours to
+  existing places unless the owner asks. Hours are facts, not a description, so this
+  doesn't break the no-description rule.
+
 ## Lists
 - "!" = been / really like it (no `wantToGo`), "?" = `"wantToGo": true`,
   "🎲" = `"dice": true`. If the owner doesn't say, ask or say which you chose.
