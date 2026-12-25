@@ -1282,12 +1282,12 @@ const S = {
   fn: null, dom: null, fc: null, xstar: null, fstar: null,
   x0: {1: [2], 2: [2.4, 1.2]}, eta: 0.5,
   ovr: {beta: '', alpha: '', G: '', D: ''},
-  over: {subg: false, fstar: false, tangent: false, upper: true, lower: true, lip: false, qstar: false, avg: false, best: false, dist: false, opt: false, cloud: false},
+  over: {subg: false, fstar: false, tangent: false, upper: true, lower: true, lip: false, qstar: false, avg: true, best: false, dist: false, opt: false, cloud: false},
   at: 'current',
   lemma: 'none',
   run: null, k: null,
   view: {1: null, 2: null},
-  chart: {tab: 'err', logy: true, logx: false, show: {last: true, avgloss: false, best: false, avgit: false, mean: false, meanavg: false, dist: true, gnorm: false}},
+  chart: {tab: 'err', logy: true, logx: false, show: {last: true, avgloss: false, best: false, avgit: true, mean: false, meanavg: false, dist: true, gnorm: false}},
   playing: null,
   alg: 'gd', sg: {src: 'batch', sigma: 0.5, m: 1, seed: 1}, // SGD: the source of the stochastic gradient, noise level σ, batch size, random seed
   lemmaOpen: false, fnOpen: false, view3d: false, cam: {az: -0.75, el: 0.62},
@@ -2488,8 +2488,8 @@ function renderPresetSelect() {
 }
 function applyLemmaView(lem) {
   renderPlay();
-  for (const k of ['tangent', 'upper', 'lower', 'lip', 'qstar', 'dist', 'opt', 'avg', 'best', 'fstar', 'subg', 'cloud']) S.over[k] = !!(lem.over && lem.over[k]);
-  if (lem.chart) { S.chart.tab = lem.chart.tab; for (const k in S.chart.show) S.chart.show[k] = lem.chart.show.includes(k); if (lem.chart.logx !== undefined) S.chart.logx = lem.chart.logx; else S.chart.logx = false; $('#logx').checked = S.chart.logx; }
+  for (const k of ['tangent', 'upper', 'lower', 'lip', 'qstar', 'dist', 'opt', 'avg', 'best', 'fstar', 'subg', 'cloud']) S.over[k] = k === 'avg' || !!(lem.over && lem.over[k]); // the average iterate is always shown by default
+  if (lem.chart) { S.chart.tab = lem.chart.tab; for (const k in S.chart.show) S.chart.show[k] = k === 'avgit' || lem.chart.show.includes(k); if (lem.chart.logx !== undefined) S.chart.logx = lem.chart.logx; else S.chart.logx = false; $('#logx').checked = S.chart.logx; }
   syncTabs(); renderShowPanel(); renderAll();
 }
 const Gstep = c => S.alg === 'sgd' ? c.Gs : c.G; // the G of the step size η = D/(G√T)
@@ -2532,7 +2532,7 @@ function keepForLemma(lem) {
 function selectLemma(id) {
   S.lemma = id; $('#lemmaSel').value = id; lemmaShown = ''; renderPresetSelect();
   const lem = LEMMA[id];
-  if (!lem) { if (S.alg === 'sgd') { avgDefault(); renderShowPanel(); } renderAll(); return; }
+  if (!lem) { S.chart.show.last = true; renderAll(); return; }
   loadExample(exampleFor(lem, S.dim)); // the result's own example, in the current dimension when it has one
   renderPresetSelect();
 }
@@ -2681,8 +2681,6 @@ function syncAlg() {
   const set = (id, v) => { const e = $(id); if (e && document.activeElement !== e) e.value = v; };
   set('#sgSrc', src); set('#sgM', S.sg.m); set('#sgS', S.sg.sigma); set('#sgSn', S.sg.sigma);
 }
-// with SGD the average iterate is shown by default (plot and error chart); with GD, only if the selected result is about it
-function avgDefault() { const l = LEMMA[S.lemma], on = S.alg === 'sgd'; S.over.avg = on || !!(l && l.over && l.over.avg); S.chart.show.avgit = on || !!(l && l.chart && l.chart.show.includes('avgit')); }
 function algChanged() { syncAlg(); replay(() => resetRun()); renderDomPanel(); renderShowPanel(); }
 function renderPlay() {}
 function syncPlay() {}
@@ -2725,7 +2723,7 @@ function bind() {
   $('#domParams').addEventListener('click', e => { if (e.target.id === 'dGapply') { S.domSpec[S.dim].g = $('#dG').value; rebuild({}); renderDomPanel(); renderFnInfo(); renderRunPanel(); renderAll(); } });
   $('#domParams').addEventListener('change', () => { fitView(); renderAll(); });
   // algorithm
-  document.querySelectorAll('#algSeg button').forEach(b => b.onclick = () => { S.alg = b.dataset.alg; if (S.lemma === 'none' || S.alg === 'gd') S.over.cloud = S.alg === 'sgd'; avgDefault(); algChanged(); });
+  document.querySelectorAll('#algSeg button').forEach(b => b.onclick = () => { S.alg = b.dataset.alg; if (S.lemma === 'none' || S.alg === 'gd') S.over.cloud = S.alg === 'sgd'; algChanged(); });
   $('#sgCtl').addEventListener('input', e => { const id = e.target.id, v = +e.target.value;
     if (id === 'sgSrc') S.sg.src = e.target.value;
     else if (id === 'sgM') { if (!(v >= 1)) return; S.sg.m = Math.min(500, Math.round(v)); }
