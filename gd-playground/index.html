@@ -1082,8 +1082,8 @@ const LEMMAS = [
   extra: ctx => ctx.c.data === 'sample' ? `So far: SGD computed ${ctx.T * S.sg.m} gradients; GD would have computed ${ctx.T * S.fn.nex}.` : ''},
  {id: 'l10-smooth', lec: 'Lecture 10', url: 'L10', name: 'Smoothness does not help SGD',
   st: String.raw`For GD, $\beta$-smoothness gives faster rates, since $\nabla f(x_t)\to0$ near the minimum. In general this does <b>not</b> extend to SGD: the stochastic gradient $\hat g_t$ does not vanish near $x^*$, so with a constant step size SGD keeps moving around $x^*$.`,
-  what: String.raw`The chart compares the expected error of SGD (purple) with GD from the same $x_0$ and the same $\eta$ (dashed): GD keeps improving, SGD stops improving at a level that depends on $\eta$ and on the noise. The plot below shows why: the size of the gradients. Try a smaller $\eta$ or a larger batch.`,
-  needs: [NEED.smooth, NEED.etaB, NEED.noise, NEED.minExists], over: {cloud: true}, chart: {tab: 'err', show: ['last', 'mean']},
+  what: String.raw`The chart compares the expected error of SGD (purple) with GD from the same $x_0$ and the same $\eta$ (dashed): GD keeps improving, SGD stops improving at a level that depends on $\eta$ and on the noise. The plot below shows why: the size of the gradients. The average iterate (aqua) averages out much of this noise, so it can keep improving. Try a smaller $\eta$ or a larger batch.`,
+  needs: [NEED.smooth, NEED.etaB, NEED.noise, NEED.minExists], over: {cloud: true, avg: true}, chart: {tab: 'err', show: ['last', 'mean', 'avgit']},
   bounds: ctx => { const gd = gdCached(Math.max(40, ctx.T)); return [{name: 'GD with the same η', f: t => gd.F[t] === undefined ? null : Math.max(gd.F[t] - S.fstar, 0) || null, dash: [6, 4], curve: true}]; },
   check: ctx => { if (ctx.T < 10) return {na: 'take at least 10 steps'}; const E = ens(), T = Math.min(ctx.T, E.N), gd = gdCached(ctx.T), a = E.mean('err', T), b = Math.max(0, gd.F[Math.min(T, gd.F.length - 1)] - S.fstar);
     return a > b + 3 * E.se('err', T) ? {ok: true, msg: `After ${T} steps, the expected error of SGD is ${fmt(a)}, and GD has error ${fmt(b)}.`} : {ok: false, t: '—', msg: `after ${T} steps the expected error of SGD (${fmt(a)}) is not above GD (${fmt(b)}) yet. Take more steps`}; }},
@@ -2532,7 +2532,7 @@ function keepForLemma(lem) {
 function selectLemma(id) {
   S.lemma = id; $('#lemmaSel').value = id; lemmaShown = ''; renderPresetSelect();
   const lem = LEMMA[id];
-  if (!lem) { renderAll(); return; }
+  if (!lem) { if (S.alg === 'sgd') { avgDefault(); renderShowPanel(); } renderAll(); return; }
   loadExample(exampleFor(lem, S.dim)); // the result's own example, in the current dimension when it has one
   renderPresetSelect();
 }
@@ -2681,6 +2681,8 @@ function syncAlg() {
   const set = (id, v) => { const e = $(id); if (e && document.activeElement !== e) e.value = v; };
   set('#sgSrc', src); set('#sgM', S.sg.m); set('#sgS', S.sg.sigma); set('#sgSn', S.sg.sigma);
 }
+// with SGD the average iterate is shown by default (plot and error chart); with GD, only if the selected result is about it
+function avgDefault() { const l = LEMMA[S.lemma], on = S.alg === 'sgd'; S.over.avg = on || !!(l && l.over && l.over.avg); S.chart.show.avgit = on || !!(l && l.chart && l.chart.show.includes('avgit')); }
 function algChanged() { syncAlg(); replay(() => resetRun()); renderDomPanel(); renderShowPanel(); }
 function renderPlay() {}
 function syncPlay() {}
@@ -2723,7 +2725,7 @@ function bind() {
   $('#domParams').addEventListener('click', e => { if (e.target.id === 'dGapply') { S.domSpec[S.dim].g = $('#dG').value; rebuild({}); renderDomPanel(); renderFnInfo(); renderRunPanel(); renderAll(); } });
   $('#domParams').addEventListener('change', () => { fitView(); renderAll(); });
   // algorithm
-  document.querySelectorAll('#algSeg button').forEach(b => b.onclick = () => { S.alg = b.dataset.alg; if (S.lemma === 'none' || S.alg === 'gd') S.over.cloud = S.alg === 'sgd'; algChanged(); });
+  document.querySelectorAll('#algSeg button').forEach(b => b.onclick = () => { S.alg = b.dataset.alg; if (S.lemma === 'none' || S.alg === 'gd') S.over.cloud = S.alg === 'sgd'; avgDefault(); algChanged(); });
   $('#sgCtl').addEventListener('input', e => { const id = e.target.id, v = +e.target.value;
     if (id === 'sgSrc') S.sg.src = e.target.value;
     else if (id === 'sgM') { if (!(v >= 1)) return; S.sg.m = Math.min(500, Math.round(v)); }
