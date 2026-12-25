@@ -168,6 +168,8 @@ dialog::backdrop{background:rgba(20,20,20,.35)}
 .propgrid input[type=number]{width:80px}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
 .datactl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center;font-size:12px;color:var(--ink2)}
+@media (max-width:560px){ #custSel{display:block} #custSel .cslbl{display:block;margin-bottom:4px} #params{display:block} #params .param{min-width:0;width:100%;margin:6px 0} #params select{min-width:0;width:100%} }
+.lembox .katex-display{overflow-x:auto;overflow-y:hidden;padding-bottom:3px}
 </style>
 </head>
 <body>
@@ -246,6 +248,11 @@ dialog::backdrop{background:rgba(20,20,20,.35)}
       </div>
       <div class="hint" id="constNote"></div>
     </details>
+    </div>
+    <div class="head" style="margin-top:10px">
+      <label>Algorithm</label>
+      <div class="seg" id="algSeg"><button data-alg="gd">GD</button><button data-alg="sgd">SGD (stochastic)</button></div>
+      <span id="sgCtl" class="row" style="gap:8px" hidden></span>
     </div>
   </div>
 
@@ -384,6 +391,7 @@ const COURSE = {
   L7: 'https://yuvaldagan.notion.site/4244ab7ac38481509655fd79a59cafbe',
   L8: 'https://yuvaldagan.notion.site/42e4ab7ac384815894d2d5c834cdec7d',
   L81: 'https://yuvaldagan.notion.site/42e4ab7ac384812a9c73c0109b646694',
+  L10: 'https://yuvaldagan.notion.site/4354ab7ac38481bcb2a8d43f1ab73b60',
 };
 
 /* ---------------- small helpers ---------------- */
@@ -582,11 +590,46 @@ function makeDomain(spec, dim) {
 }
 
 /* ---------------- machine-learning data ---------------- */
-const DATA = {seed: 7, reg: [], cls: [], label: 1};
+// Population P. Classification: y = ±1 with probability ½ each, x | y ~ N(y·μ, s²I). Regression: a ~ U[−A, A], b = b₁a + b₂ + s·N(0, 1).
+// The training set is n i.i.d. samples from P.
+const POP = {mu: [1.1, 0.7], A: 2.5, line: [0.7, 0.8], sp: {cls: 0.85, reg: 0.55}};
+const DATA = {seed: 44, reg: [], cls: [], label: 1, n: {cls: 30, reg: 24}, ver: 0};
+const spreadOf = ml => { const q = typeof S !== 'undefined' && S.params['2:' + ml]; return q && isF(q.sp) ? q.sp : POP.sp[ml]; };
+const drawCls = (r, sp) => { const y = r() < 0.5 ? 1 : -1; return [y * POP.mu[0] + sp * gauss(r), y * POP.mu[1] + sp * gauss(r), y]; };
+const drawReg = (r, sp) => { const a = POP.A * (2 * r() - 1); return [a, POP.line[0] * a + POP.line[1] + sp * gauss(r)]; };
 function genData() {
-  const r = rng(DATA.seed);
-  DATA.reg = Array.from({length: 24}, () => { const a = -2.5 + 5 * r(); return [a, 0.7 * a + 0.8 + 0.55 * gauss(r)]; });
-  DATA.cls = Array.from({length: 30}, (_, i) => { const y = i % 2 ? 1 : -1; return [y * 1.1 + 0.85 * gauss(r), y * 0.7 + 0.85 * gauss(r), y]; });
+  const r = rng(DATA.seed); DATA.ver++;
+  DATA.reg = Array.from({length: DATA.n.reg}, () => drawReg(r, spreadOf('reg')));
+  DATA.cls = Array.from({length: DATA.n.cls}, () => drawCls(r, spreadOf('cls')));
+}
+/* normal distribution (West 2005, double precision) and quadrature nodes, used for the exact population risk */
+const phi = x => Math.exp(-x * x / 2) / 2.5066282746310002;
+function Phi(x) {
+  const z = Math.abs(x); let c = 0;
+  if (z <= 37) { const e = Math.exp(-z * z / 2);
+    if (z < 7.07106781186547) { let b = 3.52624965998911e-2 * z + 0.700383064443688; for (const q of [6.37396220353165, 33.912866078383, 112.079291497871, 221.213596169931, 220.206867912376]) b = b * z + q; c = e * b;
+      b = 8.83883476483184e-2 * z + 1.75566716318264; for (const q of [16.064177579207, 86.7807322029461, 296.564248779674, 637.333633378831, 793.826512519948, 440.413735824752]) b = b * z + q; c /= b; }
+    else { let b = z + 0.65; b = z + 4 / b; b = z + 3 / b; b = z + 2 / b; b = z + 1 / b; c = e / b / 2.506628274631; } }
+  return x > 0 ? 1 - c : c;
+}
+const gaussNodes = (n, L) => { const o = [], h = 2 * L / (n - 1); let W = 0; for (let i = 0; i < n; i++) { const x = -L + i * h, w = phi(x); W += w; o.push([x, w]); } return o.map(([x, w]) => [x, w / W]); };
+const legNodes = n => Array.from({length: n}, (_, i) => { let x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1; for (let it = 0; it < 60; it++) { let p0 = 1, p1 = x; for (let k = 2; k <= n; k++) [p0, p1] = [p1, ((2 * k - 1) * x * p1 - (k - 1) * p0) / k]; dp = n * (x * p1 - p0) / (x * x - 1); const dx = p1 / dp; x -= dx; if (Math.abs(dx) < 1e-15) break; } return [x, 1 / ((1 - x * x) * dp * dp)]; }); // weights sum to 1
+const GN = gaussNodes(81, 6.5), GN25 = gaussNodes(25, 5), GL = legNodes(16);
+// E over m ~ N(a, b²) of φ(m), with its derivatives in a and b
+function popPhi(L, key, a, b) {
+  if (b < 1e-12) return [L.f(a), L.d(a), 0];
+  if (key === 'hinge') { const q = (1 - a) / b; return [(1 - a) * Phi(q) + b * phi(q), -Phi(q), phi(q)]; }
+  if (key === 'exp') { const v = Math.exp(-a + b * b / 2); return [v, -v, b * v]; }
+  if (key === 'zeroone') { const q = -a / b; return [Phi(q), -phi(q) / b, phi(q) * a / (b * b)]; }
+  let f = 0, da = 0, db = 0; for (const [x, w] of GN) { const m = a + b * x, d = L.d(m) * w; f += w * L.f(m); da += d; db += d * x; } return [f, da, db];
+}
+// E over r ~ N(u, s²) of ψ(r), and its derivative in u
+function popPsi(L, key, u, s, d) {
+  const Pp = v => v * Phi(v / s) + s * phi(v / s), Qq = v => (v * v + s * s) * Phi(v / s) + v * s * phi(v / s);
+  if (key === 'square') return [u * u + s * s, 2 * u];
+  if (key === 'abs' || key === 'epsins') { const e = key === 'abs' ? 0 : d; return [Pp(u - e) + Pp(-u - e), Phi((u - e) / s) - Phi((-u - e) / s)]; }
+  if (key === 'huber') return [0.5 * (u * u + s * s) - 0.5 * (Qq(u - d) + Qq(-u - d)), u - Pp(u - d) + Pp(-u - d)];
+  let f = 0, g = 0; for (const [x, w] of GN) { f += w * L.f(u + s * x, d); g += w * L.d(u + s * x, d); } return [f, g];
 }
 function covZ(Z) { let a = 0, b = 0, c = 0; for (const z of Z) { a += z[0] * z[0]; b += z[0] * z[1]; c += z[1] * z[1]; } const n = Z.length || 1; return [a / n, b / n, c / n]; }
 
@@ -595,8 +638,8 @@ const P = (k, label, v, min, max, step) => ({k, label, v, min, max, step});
 // classification losses φ(m) of the margin m = y·(w·z): value, derivative, smoothness of φ, Lipschitz constant of φ, convexity
 const T4 = 4 / (3 * Math.sqrt(3));
 const CLS_LOSS = {
-  logistic: {f: m => softplus(-m), d: m => -sigmoid(-m), beta: 0.25, G: 1, convex: true, tex: '\\ln(1+e^{-m})', lemmas: ['l7-rate', 'l8-rate', 'l7-descent'],
-    info: 'The logistic loss is convex, smooth ($\\phi\'\'\\le\\frac14$, so $\\beta\\le\\frac14\\lambda_{\\max}(\\frac1n\\sum_i z_iz_i^{\\sf T})+\\lambda$) and $1$-Lipschitz. Without the ridge term it is not strongly convex, and on separable data it has no minimizer.'},
+  logistic: {f: m => softplus(-m) / Math.LN2, d: m => -sigmoid(-m) / Math.LN2, beta: 0.25 / Math.LN2, G: 1 / Math.LN2, convex: true, tex: '\\frac{\\ln(1+e^{-m})}{\\ln 2}', lemmas: ['l7-rate', 'l8-rate', 'l7-descent'],
+    info: 'The logistic loss is convex, smooth ($\\phi\'\'\\le\\frac{1}{4\\ln2}$) and $\\frac1{\\ln2}$-Lipschitz. Without the ridge term it is not strongly convex, and on separable data it has no minimizer.'},
   hinge: {f: m => Math.max(0, 1 - m), d: m => m < 1 ? -1 : 0, beta: Infinity, G: 1, convex: true, tex: '\\max\\{0,\\,1-m\\}', lemmas: ['l8-lip', 'l8-dist'],
     info: 'The hinge loss (SVM) is convex and $1$-Lipschitz but not smooth: it has a kink at $m=1$, where we use a subgradient. Compare the last iterate with the average iterate (Lecture 8).'},
   sqhinge: {f: m => Math.max(0, 1 - m) ** 2, d: m => -2 * Math.max(0, 1 - m), beta: 2, G: Infinity, convex: true, tex: '\\max\\{0,\\,1-m\\}^2', lemmas: ['l7-rate', 'l7-descent'],
@@ -612,8 +655,8 @@ const CLS_LOSS = {
 };
 // regression losses ψ(r) of the residual r; d is δ (Huber) or ε (ε-insensitive)
 const REG_LOSS = {
-  square: {f: r => 0.5 * r * r, d: r => r, beta: 1, alpha: 1, G: Infinity, tex: () => '\\tfrac12r^2', lemmas: ['l8-rate', 'l8-contraction', 'l7-rate'],
-    info: 'Least squares: $f$ is a quadratic with Hessian $\\frac1n\\sum_i z_iz_i^{\\sf T}$ ($z_i=(a_i,1)$), so it is smooth and strongly convex; the spread of the data sets the condition number.'},
+  square: {f: r => r * r, d: r => 2 * r, beta: 2, alpha: 2, G: Infinity, tex: () => 'r^2', lemmas: ['l8-rate', 'l8-contraction', 'l7-rate'],
+    info: 'Least squares: $f$ is a quadratic in $w$, so it is smooth and strongly convex; the spread of the data sets the condition number.'},
   abs: {f: r => Math.abs(r), d: r => sgn(r), beta: Infinity, G: () => 1, tex: () => '|r|', lemmas: ['l8-lip'],
     info: 'Least absolute deviations: robust to outliers, convex and Lipschitz, but not smooth (kink at $r=0$). Its minimizer is a "median line".'},
   huber: {f: (r, d) => Math.abs(r) <= d ? 0.5 * r * r : d * Math.abs(r) - d * d / 2, d: (r, d) => Math.abs(r) <= d ? r : d * sgn(r), beta: 1, G: d => d,
@@ -717,32 +760,56 @@ const PRESETS = {
    view: [[-2, 2], [-2, 2]], x0: [1.6, 0.9], eta: 1, lemmas: ['l7-rate', 'l7-descent', 'l7-closer'],
    info: `The 2D version of the Huber function from Lecture 8: a cone $\\delta\\|x\\|$ with its tip rounded off by $\\frac12\\|x\\|^2$. It is convex and $1$-smooth but not strongly convex, and far from $x^*$ the gradient has length only $\\delta$, so GD with $\\eta=1/\\beta$ crawls: the error decreases like $1/T$, the rate of Lecture 7.`}; }},
  {key: 'cls', group: 'Machine learning', name: 'Classification (linear classifier, choose the loss)', ml: 'cls',
-  params: [{k: 'loss', label: 'loss', type: 'select', v: 'logistic', options: [['logistic', 'logistic (log loss)'], ['hinge', 'hinge (SVM)'], ['sqhinge', 'squared hinge'], ['smoothhinge', 'smoothed hinge'], ['exp', 'exponential'], ['tanh', 'tanh loss 1 − tanh(m)'], ['zeroone', '0/1 loss']]},
-           P('lam', 'λ (ridge)', 0.05, 0, 1, 0.01)],
-  build: p => { const L = CLS_LOSS[p.loss] || CLS_LOSS.logistic, D = DATA.cls, n = D.length || 1, Z = D.map(d => [d[0] * d[2], d[1] * d[2]]);
-   const [a, b, c] = covZ(Z); const [, hi] = eig2(a, b, c); let mz = 0; for (const z of Z) mz += nrm(z); mz /= n;
-   const beta = isF(L.beta) ? L.beta * hi + p.lam : Infinity;
-   return {f: w => { let s2 = 0; for (const z of Z) s2 += L.f(dot(w, z)); return s2 / n + 0.5 * p.lam * dot(w, w); },
-    grad: w => { const g = [0, 0]; for (const z of Z) { const k2 = L.d(dot(w, z)); g[0] += k2 * z[0]; g[1] += k2 * z[1]; } return [g[0] / n + p.lam * w[0], g[1] / n + p.lam * w[1]]; },
-    beta, alpha: L.convex ? p.lam : (p.lam > 0 ? -1 : -1), G: p.lam > 0 || !isF(L.G) ? Infinity : L.G * mz, convex: L.convex,
-    tex: `f(w)=\\frac1n\\sum_{i=1}^n \\phi\\big(y_i\\,w\\cdot z_i\\big)${p.lam > 0 ? `+\\frac{${p.lam}}{2}\\|w\\|^2` : ''},\\quad \\phi(m)=${L.tex}`,
-    view: [[-3, 3], [-3, 3]], x0: [-2, 2], eta: isF(beta) && beta > 0 ? 1 / beta : 0.1, lemmas: L.lemmas, vars: ['w₁', 'w₂'],
-    info: `Linear classification of the $n=${n}$ points $z_i$ with labels $y_i=\\pm1$ (data below; the classifier predicts $\\mathrm{sign}(w\\cdot z)$, a line through the origin). $m=y_i\\,w\\cdot z_i$ is the margin: positive means correctly classified. ${L.info} ${p.lam > 0 && L.convex ? 'The ridge term makes f $\\lambda$-strongly convex.' : ''}`}; }},
+  params: [{k: 'data', label: 'examples', type: 'select', v: 'sample', options: [['sample', 'training set (n examples)'], ['pop', 'population 𝒫 (all of the distribution)']]},
+           {k: 'loss', label: 'loss', type: 'select', v: 'logistic', options: [['logistic', 'logistic (log loss)'], ['hinge', 'hinge (SVM)'], ['sqhinge', 'squared hinge'], ['smoothhinge', 'smoothed hinge'], ['exp', 'exponential'], ['tanh', 'tanh loss 1 − tanh(m)'], ['zeroone', '0/1 loss']]},
+           P('lam', 'λ (ridge)', 0.05, 0, 1, 0.01), Object.assign(P('sp', 'spread of 𝒫', 0.85, 0.2, 2, 0.05), {show: p => p.data === 'pop'})],
+  build: p => { const L = CLS_LOSS[p.loss] || CLS_LOSS.logistic, pop = p.data === 'pop', sp = p.sp, D = DATA.cls, n = D.length || 1, Z = D.map(d => [d[0] * d[2], d[1] * d[2]]), mu = POP.mu, lam = p.lam;
+   const nodes = pop ? GN25.flatMap(([a, wa]) => GN25.map(([b, wb]) => [[mu[0] + sp * a, mu[1] + sp * b], wa * wb])) : Z.map(z => [z, 1 / n]); // the vectors y·x with their probabilities
+   let mz = 0, m2z = 0; for (const [z, q] of nodes) { mz += q * nrm(z); m2z += q * dot(z, z); }
+   const hi = pop ? dot(mu, mu) + sp * sp : (() => { const [a, b, c] = covZ(Z); return eig2(a, b, c)[1]; })();
+   const beta = isF(L.beta) ? L.beta * hi + lam : (pop && p.loss === 'hinge' ? undefined : Infinity), lip = lam > 0 || !isF(L.G) ? Infinity : L.G;
+   const pg = w => { const nw = nrm(w), a = dot(w, mu), b = sp * nw; return [popPhi(L, p.loss, a, b), nw]; };
+   const o = {f: pop ? w => pg(w)[0][0] + 0.5 * lam * dot(w, w) : w => { let s2 = 0; for (const z of Z) s2 += L.f(dot(w, z)); return s2 / n + 0.5 * lam * dot(w, w); },
+    grad: pop ? w => { const [[, da, db], nw] = pg(w); return w.map((wi, i) => da * mu[i] + (nw > 0 ? db * sp * wi / nw : 0) + lam * wi); }
+      : w => { const g = [0, 0]; for (const z of Z) { const k2 = L.d(dot(w, z)); g[0] += k2 * z[0]; g[1] += k2 * z[1]; } return [g[0] / n + lam * w[0], g[1] / n + lam * w[1]]; },
+    sample: pop ? r => ({ex: drawCls(r, sp)}) : r => { const i = Math.floor(r() * D.length); return {i, ex: D[i]}; },
+    gradOf: (w, e) => { const z = [e[0] * e[2], e[1] * e[2]], k2 = L.d(dot(w, z)); return [k2 * z[0] + lam * w[0], k2 * z[1] + lam * w[1]]; },
+    m2: w => { let v = 0; for (const [z, q] of nodes) { const k2 = L.d(dot(w, z)), a = k2 * z[0] + lam * w[0], b = k2 * z[1] + lam * w[1]; v += q * (a * a + b * b); } return v; },
+    m2sup: isF(lip) ? lip * lip * m2z : Infinity, nex: pop ? Infinity : D.length, examples: pop ? null : D, exch: !(pop && p.loss === 'zeroone'), cost: pop ? (['hinge', 'exp', 'zeroone'].includes(p.loss) ? 2 : 6) : Math.max(2, n / 10),
+    beta, alpha: L.convex ? lam : -1, G: isF(lip) ? lip * mz : Infinity, convex: L.convex,
+    tex: (pop ? `f(w)=\\mathbb E_{(x,y)\\sim\\mathcal P}\\big[\\phi(y\\,w^{\\sf T}x)\\big]` : `f(w)=\\frac1n\\sum_{i=1}^n f_i(w),\\ \\ f_i(w)=\\phi\\big(y_i\\,w^{\\sf T}x_i\\big)`) + `${lam > 0 ? `+\\frac{${lam}}{2}\\|w\\|^2` : ''},\\quad \\phi(m)=${L.tex}`,
+    view: [[-3, 3], [-3, 3]], x0: [-2, 2], eta: isF(beta) && beta > 0 ? 1 / beta : 0.1, lemmas: (pop ? ['l10-risk', 'l10-rate'] : ['l10-rate', 'l10-cost']).concat(L.lemmas), vars: ['w₁', 'w₂'],
+    info: (pop ? `The <b>population risk</b> of a linear classifier: the expected loss on a fresh example $(x,y)\\sim\\mathcal P$, where $y=\\pm1$ with probability $\\frac12$ each and $x$ is Gaussian around $y\\mu$, $\\mu=(${mu})$, with standard deviation ${sp} in each coordinate. In real life $\\mathcal P$ is unknown; here it is simple enough to compute $f$, so we can see what SGD does on it. ${p.loss === 'hinge' ? 'Each single loss has a kink, but averaging over $\\mathcal P$ smooths them out.' : ''} ${p.loss === 'zeroone' ? 'The gradient of the 0/1 loss on any single example is $0$, but the gradient of the population risk is not: here the gradient and the expectation cannot be exchanged, so SGD with fresh examples gets a <b>biased</b> gradient, and never moves.' : ''}`
+      : `Linear classification of the $n=${D.length}$ examples $x_i$ with labels $y_i=\\pm1$ (data below; the classifier predicts $\\mathrm{sign}(w^{\\sf T}x)$, a line through the origin). This is the empirical risk, a finite sum with one term per example.`)
+      + ` $m=y\\,w^{\\sf T}x$ is the margin: positive means correctly classified. ${L.info} ${lam > 0 && L.convex ? 'The ridge term makes f $\\lambda$-strongly convex.' : ''}`};
+   return o; }},
  {key: 'reg', group: 'Machine learning', name: 'Regression (fit a line, choose the loss)', ml: 'reg',
-  params: [{k: 'loss', label: 'loss', type: 'select', v: 'square', options: [['square', 'squared'], ['abs', 'absolute'], ['huber', 'Huber'], ['logcosh', 'log-cosh'], ['epsins', 'ε-insensitive']]},
-           P('d', 'δ / ε', 0.5, 0.05, 3, 0.05), P('lam', 'λ (ridge)', 0, 0, 2, 0.01)],
-  build: p => { const L = REG_LOSS[p.loss] || REG_LOSS.square, D = DATA.reg, n = D.length || 1, Z = D.map(d => [d[0], 1]), dd = p.d;
-   const [a, b, c] = covZ(Z); const [lo, hi] = eig2(a, b, c); let mz = 0; for (const z of Z) mz += nrm(z); mz /= n;
-   const beta = isF(L.beta) ? L.beta * hi + p.lam : Infinity;
-   const f = w => { let s2 = 0; for (const d of D) s2 += L.f(w[0] * d[0] + w[1] - d[1], dd); return s2 / n + 0.5 * p.lam * dot(w, w); };
-   const o = {f, grad: w => { const g = [0, 0]; for (const d of D) { const k2 = L.d(w[0] * d[0] + w[1] - d[1], dd); g[0] += k2 * d[0]; g[1] += k2; } return [g[0] / n + p.lam * w[0], g[1] / n + p.lam * w[1]]; },
-    beta, alpha: (L.alpha ? L.alpha * lo : 0) + p.lam, G: (() => { const gv = typeof L.G === 'function' ? L.G(dd) : L.G; return p.lam > 0 || !isF(gv) ? Infinity : gv * mz; })(), convex: true,
-    tex: `f(w)=\\frac1n\\sum_{i=1}^n \\psi\\big(w_1a_i+w_2-b_i\\big)${p.lam > 0 ? `+\\frac{${p.lam}}{2}\\|w\\|^2` : ''},\\quad \\psi(r)=${L.tex(dd)}`,
-    view: [[-1.7, 3.3], [-1.7, 3.3]], x0: [-1.2, 2.8], eta: isF(beta) && beta > 0 ? 1 / beta : 0.1, lemmas: L.lemmas, vars: ['w₁ (slope)', 'w₂ (intercept)'],
-    info: `Fit a line $b\\approx w_1a+w_2$ to the $n=${n}$ points below (click there to add points); $r$ is the residual. ${L.info}`};
-   if (p.loss === 'square') { // closed-form minimizer of the (ridge) least squares
-     let r0 = 0, r1 = 0; for (const d of D) { r0 += d[1] * d[0]; r1 += d[1]; } r0 /= n; r1 /= n;
-     const A2 = a + p.lam, C2 = c + p.lam, det = A2 * C2 - b * b; if (det > 1e-12) { o.xstar = [(C2 * r0 - b * r1) / det, (A2 * r1 - b * r0) / det]; o.fstar = f(o.xstar); } }
+  params: [{k: 'data', label: 'examples', type: 'select', v: 'sample', options: [['sample', 'training set (n examples)'], ['pop', 'population 𝒫 (all of the distribution)']]},
+           {k: 'loss', label: 'loss', type: 'select', v: 'square', options: [['square', 'squared'], ['abs', 'absolute'], ['huber', 'Huber'], ['logcosh', 'log-cosh'], ['epsins', 'ε-insensitive']]},
+           Object.assign(P('d', 'δ / ε', 0.5, 0.05, 3, 0.05), {show: p => p.loss === 'huber' || p.loss === 'epsins'}), P('lam', 'λ (ridge)', 0, 0, 2, 0.01), Object.assign(P('sp', 'noise in 𝒫', 0.55, 0.1, 2, 0.05), {show: p => p.data === 'pop'})],
+  build: p => { const L = REG_LOSS[p.loss] || REG_LOSS.square, pop = p.data === 'pop', sp = p.sp, D = DATA.reg, n = D.length || 1, dd = p.d, lam = p.lam, [b1, b2] = POP.line;
+   const as = pop ? GL.map(([x, q]) => [POP.A * x, q]) : null;
+   const nodes = pop ? as.flatMap(([a, q]) => GN25.map(([x, qx]) => [[a, b1 * a + b2 + sp * x], q * qx])) : D.map(d => [d, 1 / n]);
+   let mz = 0, m2z = 0, saa = 0, sa = 0; for (const [d, q] of nodes) { const v = 1 + d[0] * d[0]; mz += q * Math.sqrt(v); m2z += q * v; saa += q * d[0] * d[0]; sa += q * d[0]; }
+   const [lo, hi] = eig2(saa, sa, 1), gv = typeof L.G === 'function' ? L.G(dd) : L.G, lip = lam > 0 || !isF(gv) ? Infinity : gv;
+   const beta = isF(L.beta) ? L.beta * hi + lam : pop ? 2 * phi(0) / sp * hi + lam : Infinity; // over P the kinks are averaged out: ψ'' becomes twice a normal density
+   const f = pop ? w => { let v = 0; for (const [a, q] of as) v += q * popPsi(L, p.loss, (w[0] - b1) * a + w[1] - b2, sp, dd)[0]; return v + 0.5 * lam * dot(w, w); }
+     : w => { let s2 = 0; for (const d of D) s2 += L.f(w[0] * d[0] + w[1] - d[1], dd); return s2 / n + 0.5 * lam * dot(w, w); };
+   const o = {f, grad: pop ? w => { let g0 = 0, g1 = 0; for (const [a, q] of as) { const k2 = q * popPsi(L, p.loss, (w[0] - b1) * a + w[1] - b2, sp, dd)[1]; g0 += k2 * a; g1 += k2; } return [g0 + lam * w[0], g1 + lam * w[1]]; }
+      : w => { const g = [0, 0]; for (const d of D) { const k2 = L.d(w[0] * d[0] + w[1] - d[1], dd); g[0] += k2 * d[0]; g[1] += k2; } return [g[0] / n + lam * w[0], g[1] / n + lam * w[1]]; },
+    sample: pop ? r => ({ex: drawReg(r, sp)}) : r => { const i = Math.floor(r() * D.length); return {i, ex: D[i]}; },
+    gradOf: (w, d) => { const k2 = L.d(w[0] * d[0] + w[1] - d[1], dd); return [k2 * d[0] + lam * w[0], k2 + lam * w[1]]; },
+    m2: w => { let v = 0; for (const [d, q] of nodes) { const k2 = L.d(w[0] * d[0] + w[1] - d[1], dd), a = k2 * d[0] + lam * w[0], b = k2 + lam * w[1]; v += q * (a * a + b * b); } return v; },
+    m2sup: isF(lip) ? lip * lip * m2z : Infinity, nex: pop ? Infinity : D.length, examples: pop ? null : D, exch: true, cost: pop ? (p.loss === 'logcosh' ? 40 : p.loss === 'square' ? 2 : 8) : Math.max(2, n / 10),
+    beta, alpha: (L.alpha ? L.alpha * lo : 0) + lam, G: isF(lip) ? lip * mz : Infinity, convex: true,
+    tex: (pop ? `f(w)=\\mathbb E_{(a,b)\\sim\\mathcal P}\\big[\\psi(w_1a+w_2-b)\\big]` : `f(w)=\\frac1n\\sum_{i=1}^n f_i(w),\\ \\ f_i(w)=\\psi\\big(w_1a_i+w_2-b_i\\big)`) + `${lam > 0 ? `+\\frac{${lam}}{2}\\|w\\|^2` : ''},\\quad \\psi(r)=${L.tex(dd)}`,
+    view: [[-1.7, 3.3], [-1.7, 3.3]], x0: [-1.2, 2.8], eta: isF(beta) && beta > 0 ? 1 / beta : 0.1, lemmas: (pop ? ['l10-risk', 'l10-rate'] : ['l10-rate', 'l10-cost']).filter(() => isF(lip)).concat(L.lemmas), vars: ['w₁ (slope)', 'w₂ (intercept)'],
+    info: (pop ? `The <b>population risk</b>: the expected loss on a fresh example $(a,b)\\sim\\mathcal P$, where $a$ is uniform in $[-${POP.A},${POP.A}]$ and $b=${b1}a+${b2}$ plus Gaussian noise with standard deviation ${sp}. ${!isF(L.beta) ? 'Each single loss has a kink, but averaging over $\\mathcal P$ smooths it out, so the population risk is smooth.' : ''}`
+      : `Fit a line $b\\approx w_1a+w_2$ to the $n=${D.length}$ examples below (click there to add examples). This is the empirical risk, a finite sum with one term per example.`) + ` $r$ is the residual. ${L.info}`};
+   if (pop && lam === 0 && p.loss !== 'epsins') { o.xstar = [b1, b2]; o.fstar = f(o.xstar); } // the noise is symmetric, so the true line is optimal
+   else if (p.loss === 'square') { // closed-form minimizer of the (ridge) least squares: (2M + λI)w = 2v
+     let r0 = 0, r1 = 0; for (const [d, q] of nodes) { r0 += q * d[1] * d[0]; r1 += q * d[1]; }
+     const A2 = 2 * saa + lam, B2 = 2 * sa, C2 = 2 + lam, det = A2 * C2 - B2 * B2; if (det > 1e-12) { o.xstar = [(C2 * 2 * r0 - B2 * 2 * r1) / det, (A2 * 2 * r1 - B2 * 2 * r0) / det]; o.fstar = f(o.xstar); } }
    return o; }},
  {key: 'custom', group: 'Your own', name: 'Custom f(x₁, x₂)…', params: []},
 ]};
@@ -766,6 +833,18 @@ const NEED = {
     why: 'S is constrained, so each step is followed by a projection; this proof uses x_{t+1} = xₜ − η∇f(xₜ) exactly, and at a constrained minimum ∇f(x*) need not vanish.'}),
   cons: c => ({ok: c.domType !== 'R', label: 'S ≠ ℝᵈ (constrained)', val: '', lvl: 'run', why: 'This result is about a constrained problem: choose a domain S in the side panel.'}),
   minExists: c => ({ok: c.fstar != null, label: 'minimum attained at x*', val: '', why: 'f has no minimizer on S (it is unbounded below), so f(x*) and ‖x₀ − x*‖ do not exist.'}),
+  gd: c => ({ok: c.alg !== 'sgd', label: 'the step uses ∇f(xₜ) (GD)', val: '', lvl: 'run',
+    why: 'you are running SGD: the step uses a random ĝₜ, which equals ∇f(xₜ) only in expectation, so a single step may even move away from x*. Choose GD as the algorithm, or see the SGD results of Lecture 10.'}),
+  unb: c => ({ok: c.src === 'gauss' || c.exch !== false, label: 'ĝₜ unbiased', val: '',
+    why: 'the gradient and the expectation cannot be exchanged for the 0/1 loss: its gradient on every single example is 0, while the gradient of the population risk is not. So E[ĝₜ | xₜ = x] ≠ ∇f(x).'}),
+  Gs: c => ({ok: isF(c.Gs ?? c.G), label: 'E[‖ĝₜ‖² | xₜ = x] ≤ G²', val: c.Gs === undefined ? '' : `G = ${fmt(c.Gs)}`,
+    why: 'the second moment of the stochastic gradient is not bounded by a constant over S (it grows as x moves away), so the η²G² term is not controlled. Choose a Lipschitz loss without a ridge term, or a bounded domain S.'}),
+  finite: c => ({ok: !!c.ml && c.data === 'sample' && c.src !== 'gauss', label: 'f = (1/n)Σfᵢ, ĝₜ = ∇fᵢ(xₜ) for a random i', val: '', lvl: c.ml ? 'run' : undefined,
+    why: 'this result compares the cost of steps on a finite sum. Choose a machine-learning function on the training set, with a random batch.'}),
+  popul: c => ({ok: !!c.ml && c.data === 'pop' && c.src !== 'gauss', label: 'f is an expected loss over 𝒫, with fresh examples', val: '', lvl: c.ml ? 'run' : undefined,
+    why: 'this result is about the population risk. Choose a machine-learning function, with “population 𝒫” as the examples and a random batch.'}),
+  noise: c => ({ok: c.m2star === undefined || c.m2star > 1e-9, label: 'ĝ is noisy also at x*', val: c.m2star === undefined ? '' : `E[‖ĝ‖²] = ${fmt(c.m2star)} at x*`, lvl: 'run',
+    why: 'the stochastic gradient vanishes at x*, so there is no noise there, and SGD can converge as GD does.'}),
   D: c => ({ok: isF(c.D) && c.R0 != null && c.D >= c.R0 - 1e-9, label: 'D ≥ ‖x₀ − x*‖', val: `D = ${fmt(c.D)}`, lvl: 'run', why: 'D is smaller than the actual distance ‖x₀ − x*‖, so the D²/(2ηT) term underestimates the cost of the starting point.'}),
 };
 function stepCheck(ctx, upTo, pred) {
@@ -794,6 +873,15 @@ function boundCheck(ctx, which) {
   return {ok: true, n: T, sampled: true};
 }
 
+// Checks of statements about expectations: averages over many runs, up to 4 standard errors. pred returns [lhs, rhs, paired difference or null, its standard error].
+function ensCheck(ctx, pred, from, ahead) {
+  if (ctx.c.alg !== 'sgd') return {na: 'this result is about SGD: choose SGD as the algorithm'};
+  const E = ens(), hi = Math.min(ctx.T, E.N - ahead);
+  for (let t = from; t <= hi; t++) { const [l, r, d, se] = pred(E, t); if ((d == null ? l - r : d) > 4 * (se || 0) + 1e-9 * (1 + Math.abs(r))) return {ok: false, t, l, r}; }
+  return {ok: true, n: hi};
+}
+const GsEff = (c, E) => isF(c.Gs) ? c.Gs : Math.sqrt((E || ens()).G2);
+const sgdB = (ctx, T) => ctx.c.D ** 2 / (2 * ctx.c.eta * T) + ctx.c.eta * GsEff(ctx.c) ** 2 / 2;
 const LEMMAS = [
  {id: 'l6-quad', lec: 'Lecture 6', url: 'L6', name: 'Theorem: GD on ½x²',
   st: String.raw`Let $f(x)=\frac12x^2$, $x_0\in\R$ and $0<\eta\le1$. Then for all $T\ge0$: $$f(x_T)-f(x^*)=(1-\eta)^{2T}\big(f(x_0)-f(x^*)\big)\le e^{-2\eta T}\,\frac{(x_0-x^*)^2}{2}.$$`,
@@ -956,6 +1044,56 @@ const LEMMAS = [
     for (let t = 0; t < T; t++) { const x = ctx.run.xs[t], fx = ctx.run.F[t], g = ctx.gradAt(t);
       for (const y of ys) { const fy = ctx.fn.f(y), q = fx + dot(g, sub(y, x)); if (isF(fy) && fy < q - 1e-7 * (1 + Math.abs(q))) return {ok: false, t, l: q, r: fy}; } }
     return {ok: true, msg: 'f(y) ≥ f(xₜ) + gₜ·(y − xₜ) at every iterate, for all sampled y: each gₜ used is a subgradient.'}; }},
+ {id: 'l10-unbiased', lec: 'Lecture 10', url: 'L10', name: 'SGD is gradient descent in expectation',
+  st: String.raw`Let $f=\frac1n\sum_{i=1}^n f_i$ and $\hat g_t=\nabla f_{i_t}(x_t)$, where $i_t$ is uniform in $[n]$ and independent of the previous indices. Then $\hat g_t$ is an <b>unbiased estimate</b> of the gradient: $$\mathbb E_{\hat g_t}\big[\hat g_t\mid x_t=x\big]=\nabla f(x)\qquad\text{for all }x.$$ In general, a procedure that returns a random $\hat g_t$ with this property is a <b>stochastic gradient oracle</b>.`,
+  what: String.raw`The orange dots are the possible values of $x_t-\eta\hat g_t$ (all $n$ of them for a single random index, otherwise 300 random draws). The black ring is their expectation: exactly the GD step $x_t-\eta\nabla f(x_t)$. SGD moves to one of the dots.`,
+  needs: [NEED.unb], over: {cloud: true}, chart: {tab: 'dist', show: ['dist', 'gnorm']},
+  check: ctx => { const k = curK(), x = ctx.run.xs[k], g = ctx.gradAt(k), exact = ctx.c.src === 'batch' && S.sg.m === 1 && S.fn.examples;
+    const gs = exact ? S.fn.examples.map(e => S.fn.gradOf(x, e)) : (() => { const r = rng(99), o = []; for (let i = 0; i < 6000; i++) o.push(drawG(x, r, g).g); return o; })();
+    const n = gs.length, mean = gs.reduce(add, x.map(() => 0)).map(v => v / n), v = gs.reduce((a, q) => a + nrm(sub(q, mean)) ** 2, 0) / n, d = nrm(sub(mean, g)), tol = exact ? 1e-9 * (1 + nrm(g)) : 4.5 * Math.sqrt(v / n) + 1e-9 * (1 + nrm(g));
+    return {ok: d <= tol, t: k, l: d, r: tol, msg: d <= tol ? (exact ? `At x${sub_(k)}, the average of the ${n} gradients ∇fᵢ equals ∇f = ${fmtV(g)}.` : `At x${sub_(k)}, the average of ${n} draws of ĝ is ${fmtV(mean)}, and ∇f = ${fmtV(g)}: equal up to sampling error.`)
+      : `the average of the stochastic gradients at x${sub_(k)} is ${fmtV(mean)}, but ∇f = ${fmtV(g)}`}; }},
+ {id: 'l10-step', lec: 'Lecture 10', url: 'L10', name: 'Lemma 1: distance after one step of SGD',
+  st: String.raw`Let $\hat g_t$ be a stochastic gradient of $f$ with $\mathbb E_{\hat g_t}[\|\hat g_t\|^2\mid x_t=x]\le G^2$ for all $x\in S$. For all $t$: $$\mathbb E_{x_{t+1}}\big[\|x_{t+1}-x^*\|^2\big]\le\mathbb E_{x_t}\big[\|x_t-x^*\|^2\big]-2\eta\,\mathbb E_{x_t}\big[\nabla f(x_t)\cdot(x_t-x^*)\big]+\eta^2G^2.$$`,
+  what: String.raw`The orange dots are the possible next steps; some are farther from $x^*$ than $x_t$ (outside the dashed circle), so the inequality can fail for a single outcome. It holds <b>on average</b>. The plot below compares the two sides for each $t$; the expectations are estimated by averaging many independent runs.`,
+  needs: [NEED.unb, NEED.Gs, NEED.minExists], over: {cloud: true, dist: true}, chart: {tab: 'dist', show: ['dist']},
+  check: ctx => ensCheck(ctx, (E, t) => { const g2 = ctx.c.eta ** 2 * GsEff(ctx.c, E) ** 2; return [E.mean('dist2', t + 1), E.mean('dist2', t) - 2 * ctx.c.eta * E.mean('inner', t) + g2, E.mean('d1', t) - g2, E.se('d1', t)]; }, 0, 1),
+  okMsg: 'On average over many runs, the squared distance after each step is at most the right-hand side.'},
+ {id: 'l10-gap', lec: 'Lecture 10', url: 'L10', name: 'Lemma 2: bounding the gap',
+  st: String.raw`Let $f$ be convex. For all $t$: $$\mathbb E_{x_t}\big[f(x_t)-f(x^*)\big]\le\mathbb E_{x_t}\big[\nabla f(x_t)\cdot(x_t-x^*)\big].$$`,
+  what: String.raw`At a single point: the tangent at $x_t$ (dashed) is below $f$ also at $x^*$, so the error is at most $\nabla f(x_t)\cdot(x_t-x^*)$. The plot below compares the expectations of the two sides for each $t$ (averages over many independent runs).`,
+  needs: [NEED.convex, NEED.minExists], over: {tangent: true, fstar: true}, chart: {tab: 'err', show: ['last', 'mean']},
+  check: ctx => ensCheck(ctx, (E, t) => [E.mean('err', t), E.mean('inner', t)], 0, 0),
+  okMsg: 'The expected error is at most E[∇f(xₜ)·(xₜ − x*)] at every step.'},
+ {id: 'l10-rate', lec: 'Lecture 10', url: 'L10', name: 'Convergence of SGD: O(1/√T)',
+  st: String.raw`Let $f:S\to\R$ be convex, $\|x_0-x^*\|\le D$, and $\mathbb E_{\hat g_t}[\|\hat g_t\|^2\mid x_t=x]\le G^2$ for all $x\in S$. Then SGD with $\eta=\frac{D}{G\sqrt T}$ satisfies $$\mathbb E_{\bar x_T}\big[f(\bar x_T)\big]-f(x^*)\le\frac{GD}{\sqrt T},\qquad\bar x_T=\frac1T\sum_{t=0}^{T-1}x_t.$$`,
+  what: String.raw`In the chart: the average iterate of this run (aqua), of 12 other runs (faint), and the expectation over many runs (purple). Only the expectation is promised to be below the bound (dashed). The proof gives $\frac{D^2}{2\eta T}+\frac{\eta G^2}{2}$ for any $\eta$ and $T$; this is the dashed line, and with the tuned step size it equals $\frac{GD}{\sqrt T}$ at the chosen horizon $T$.`,
+  needs: [NEED.convex, NEED.unb, NEED.Gs, NEED.D, NEED.minExists], over: {avg: true}, chart: {tab: 'err', show: ['avgit', 'meanavg'], logx: true},
+  bounds: ctx => [{name: 'D²/(2ηT) + ηG²/2', f: T => sgdB(ctx, T), dash: [6, 4], start: 1}],
+  check: ctx => ensCheck(ctx, (E, t) => [E.mean('avgIt', t), sgdB(ctx, t), null, E.se('avgIt', t)], 1, 0),
+  okMsg: 'The expected error of the average iterate (estimated over many runs) is below the bound for every T so far.'},
+ {id: 'l10-cost', lec: 'Lecture 10', url: 'L10', name: 'Finite sum: SGD is n times cheaper than GD',
+  st: String.raw`Let $f=\frac1n\sum_{i=1}^nf_i$ be convex, where every $f_i$ is $G$-Lipschitz. To get error $\le\varepsilon$, GD and SGD both need $T=O(1/\varepsilon^2)$ steps (SGD in expectation), but a step of GD computes $n$ gradients and a step of SGD computes one: $$\text{GD: }O\Big(\frac{n}{\varepsilon^2}\Big)\text{ gradients},\qquad\text{SGD: }O\Big(\frac1{\varepsilon^2}\Big)\text{ gradients}.$$`,
+  what: String.raw`The plot below has the number of computed gradients $\nabla f_i$ on the horizontal axis: a GD step costs $n$, an SGD step costs the batch size $m$. Both use the same step size and the same number of steps. Change $n$ in the data panel to move the GD curve.`,
+  needs: [NEED.finite, NEED.convex, NEED.Gs, NEED.D, NEED.minExists], over: {avg: true}, chart: {tab: 'err', show: ['avgit', 'meanavg'], logx: true},
+  bounds: ctx => [{name: 'D²/(2ηT) + ηG²/2', f: T => sgdB(ctx, T), dash: [6, 4], start: 1}],
+  check: ctx => { const gd = gdCached(ctx.T); return ensCheck(ctx, (E, t) => [Math.max(E.mean('avgIt', t), (gd.avg[t] ?? S.fstar) - S.fstar), sgdB(ctx, t), null, E.se('avgIt', t)], 1, 0); },
+  okMsg: 'After the same number of steps, GD and SGD (in expectation) are both below the same bound; SGD computed far fewer gradients.',
+  extra: ctx => ctx.c.data === 'sample' ? `So far: SGD computed ${ctx.T * S.sg.m} gradients; GD would have computed ${ctx.T * S.fn.nex}.` : ''},
+ {id: 'l10-smooth', lec: 'Lecture 10', url: 'L10', name: 'Smoothness does not help SGD',
+  st: String.raw`For GD, $\beta$-smoothness gives faster rates, since $\nabla f(x_t)\to0$ near the minimum. In general this does <b>not</b> extend to SGD: the stochastic gradient $\hat g_t$ does not vanish near $x^*$, so with a constant step size SGD keeps moving around $x^*$.`,
+  what: String.raw`The chart compares the expected error of SGD (purple) with GD from the same $x_0$ and the same $\eta$ (dashed): GD keeps improving, SGD stops improving at a level that depends on $\eta$ and on the noise. The plot below shows why: the size of the gradients. Try a smaller $\eta$ or a larger batch.`,
+  needs: [NEED.smooth, NEED.etaB, NEED.noise, NEED.minExists], over: {cloud: true}, chart: {tab: 'err', show: ['last', 'mean']},
+  bounds: ctx => { const gd = gdCached(Math.max(40, ctx.T)); return [{name: 'GD with the same η', f: t => gd.F[t] === undefined ? null : Math.max(gd.F[t] - S.fstar, 0) || null, dash: [6, 4], curve: true}]; },
+  check: ctx => { if (ctx.T < 10) return {na: 'take at least 10 steps'}; const E = ens(), T = Math.min(ctx.T, E.N), gd = gdCached(ctx.T), a = E.mean('err', T), b = Math.max(0, gd.F[Math.min(T, gd.F.length - 1)] - S.fstar);
+    return a > b + 3 * E.se('err', T) ? {ok: true, msg: `After ${T} steps, the expected error of SGD is ${fmt(a)}, and GD has error ${fmt(b)}.`} : {ok: false, t: '—', msg: `after ${T} steps the expected error of SGD (${fmt(a)}) is not above GD (${fmt(b)}) yet. Take more steps`}; }},
+ {id: 'l10-risk', lec: 'Lecture 10', url: 'L10', name: 'Risk minimization: SGD on the population',
+  st: String.raw`Let $f(w)=\mathbb E_{(x,y)\sim\mathcal P}\big[\ell(w;x,y)\big]$ be the expected loss on a new example. Draw a fresh example $(x_t,y_t)\sim\mathcal P$ at each step and use $\hat g_t=\nabla_w\ell(w_t;x_t,y_t)$. This is a stochastic gradient oracle for $f$: $$\mathbb E_{\hat g_t}\big[\hat g_t\mid w_t=w\big]=\nabla f(w)\qquad\text{for all }w\in S.$$ So, using each example once, SGD directly minimizes $f$, although we cannot compute it: under the assumptions of the theorem, $\mathbb E_{\bar w_T}[f(\bar w_T)]-f(w^*)\le\frac{GD}{\sqrt T}$.`,
+  what: String.raw`The function plotted is the loss on <b>all of</b> $\mathcal P$. The data panel shows $\mathcal P$ and the examples that SGD has drawn so far. The chart shows the error on the population: this run (aqua), the expectation over many runs (purple), and the bound (dashed).`,
+  needs: [NEED.popul, NEED.unb, NEED.convex, NEED.Gs, NEED.D, NEED.minExists], over: {avg: true, cloud: true}, chart: {tab: 'err', show: ['avgit', 'meanavg'], logx: true},
+  bounds: ctx => [{name: 'D²/(2ηT) + ηG²/2', f: T => sgdB(ctx, T), dash: [6, 4], start: 1}],
+  check: ctx => ensCheck(ctx, (E, t) => [E.mean('avgIt', t), sgdB(ctx, t), null, E.se('avgIt', t)], 1, 0),
+  okMsg: 'The expected population risk of the average iterate is below the bound for every T so far, with one fresh example per step (per unit of batch size).'},
 ];
 const LEMMA = Object.fromEntries(LEMMAS.map(l => [l.id, l]));
 // Results from lectures not yet taught are kept but hidden; remove a lecture from this list to show its results.
@@ -964,11 +1102,21 @@ const shownLemma = id => LEMMA[id] && !HIDDEN_LECTURES.includes(LEMMA[id].lec);
 /* ---------------- what each result is about: a point, a single step, or a run; and its example in 1D and 2D ---------------- */
 const LMODE = {'l6-quad': 'run', 'l6-upper': 'point', 'l7-descent': 'step', 'l7-closer': 'step', 'l7-progress': 'step', 'l7-rate': 'run', 'l8-lower': 'run',
   'l8-qlb': 'point', 'l8-unique': 'point', 'l8-gap': 'point', 'l8-contraction': 'step', 'l8-rate': 'run', 'l8-lip': 'run', 'l8-avgconst': 'run', 'l8-dist': 'step',
-  'l81-opt': 'point', 'l81-proj': 'step', 'l81-pgd': 'run', 'l9-unique': 'point', 'l9-subgrad': 'point'};
+  'l81-opt': 'point', 'l81-proj': 'step', 'l81-pgd': 'run', 'l9-unique': 'point', 'l9-subgrad': 'point',
+  'l10-unbiased': 'step', 'l10-step': 'step', 'l10-gap': 'point', 'l10-rate': 'run', 'l10-cost': 'run', 'l10-smooth': 'run', 'l10-risk': 'run'};
 const R1 = {type: 'R'};
 const SQ1 = {dim: 1, key: 'sqlncosh', x0: [2.5], eta: 0.3, dom: R1}, AN2 = {dim: 2, key: 'aniso', params: {l1: 1, l2: 4, th: 25}, x0: [2.4, 1.2], etaRule: 'beta', dom: R1};
 const LC1 = {dim: 1, key: 'lncosh', x0: [2.5], eta: 0.5, dom: R1}, LC2 = {dim: 2, key: 'lncosh2', x0: [3.2, 2.6], eta: 0.5, dom: R1};
+const NZ = s => ({alg: 'sgd', sg: {src: 'gauss', sigma: s, m: 1}}), BT = m => ({alg: 'sgd', sg: {src: 'batch', sigma: 0.5, m}}); // Gaussian noise / random batch
+const CLSP = (loss, data) => ({dim: 2, key: 'cls', params: {loss, data, lam: 0, sp: 0.85}, dom: R1});
 const EX = {
+  'l10-unbiased': {1: {dim: 1, key: 'quad', params: {a: 1}, x0: [2], eta: 0.4, dom: R1, ...NZ(1)}, 2: {...CLSP('logistic', 'sample'), x0: [-1.5, 1.5], eta: 0.6, ...BT(1)}},
+  'l10-step': {1: {dim: 1, key: 'lncosh', x0: [2], eta: 0.4, dom: R1, ...NZ(1)}, 2: {...CLSP('logistic', 'sample'), x0: [-1, 2], eta: 0.5, ...BT(1)}},
+  'l10-gap': {1: {dim: 1, key: 'lncosh', x0: [2.2], eta: 0.4, dom: R1, ...NZ(1)}, 2: {...CLSP('logistic', 'sample'), x0: [-1, 2], eta: 0.5, ...BT(1)}},
+  'l10-rate': {1: {dim: 1, key: 'abs', x0: [1], etaRule: 'lip', Th: 200, dom: R1, run: 200, ...NZ(1)}, 2: {...CLSP('hinge', 'sample'), x0: [-1.5, 1.5], etaRule: 'lip', Th: 200, run: 200, ...BT(1)}},
+  'l10-cost': {2: {...CLSP('hinge', 'sample'), x0: [-1.5, 1.5], etaRule: 'lip', Th: 200, run: 200, ...BT(1)}},
+  'l10-smooth': {1: {dim: 1, key: 'quad', params: {a: 1}, x0: [2], eta: 0.3, dom: R1, run: 60, ...NZ(1)}, 2: {dim: 2, key: 'round', x0: [2.2, 1.4], eta: 0.3, dom: R1, run: 60, ...NZ(1)}},
+  'l10-risk': {2: {...CLSP('hinge', 'pop'), x0: [-1.5, 1.5], etaRule: 'lip', Th: 200, run: 200, ...BT(1)}},
   'l6-quad': {1: {dim: 1, key: 'quad', params: {a: 1}, x0: [2], eta: 0.5, dom: R1, run: 15}, 2: {dim: 2, key: 'round', x0: [2.2, 1.4], eta: 0.5, dom: R1, run: 15}},
   'l6-upper': {1: LC1, 2: LC2}, 'l7-descent': {1: LC1, 2: LC2}, 'l7-closer': {1: LC1, 2: LC2}, 'l7-progress': {1: LC1, 2: LC2},
   'l7-rate': {1: {dim: 1, key: 'huber', params: {eps: 0.02}, x0: [1], eta: 1, dom: R1, run: 200}, 2: {dim: 2, key: 'huber2', params: {d: 0.05}, x0: [1.6, 0.9], eta: 1, dom: R1, run: 200}},
@@ -985,10 +1133,68 @@ const EX = {
   'l81-pgd': {1: {dim: 1, key: 'linear', params: {a: 1, b: 0}, x0: [1.8], etaRule: 'lip', Th: 100, dom: {type: 'interval', a: 1, b: 2}, run: 100}, 2: {dim: 2, key: 'linear2', params: {a1: 1, a2: 0.6}, x0: [0.6, 0.5], etaRule: 'lip', Th: 100, dom: {type: 'ballinf', r: 1}, run: 100}},
 };
 function exampleFor(lem, dim, fallback = true) { const e = EX[lem.id]; if (!e) return null; let x = e[dim]; if (!x && fallback) x = e[1] || e[2]; return typeof x === 'function' ? x() : (x || null); }
-for (const l of LEMMAS) { l.mode = LMODE[l.id] || 'run'; l.example = () => exampleFor(l, S.dim); }
+for (const l of LEMMAS) { l.mode = LMODE[l.id] || 'run'; if (l.lec !== 'Lecture 10' && l.mode !== 'point' && l.id !== 'l81-proj') l.needs = l.needs.concat(NEED.gd); l.example = () => exampleFor(l, S.dim); }
 
 /* ---------------- why it holds, and the proofs (following the lecture notes) ---------------- */
 const LTEXT = {
+  'l10-unbiased': {ineq: ['', ''], why: String.raw`$x_t$ is determined by the previous draws, and the new draw is independent of them. So given $x_t=x$, every $\nabla f_i(x)$ is chosen with probability $\frac1n$, and their average is $\nabla f(x)$. With added Gaussian noise, the noise has mean $0$.`,
+    proof: String.raw`$$\begin{aligned}
+\mathbb E_{\hat g_t}[\hat g_t\mid x_t=x]&=\mathbb E_{i_t}[\nabla f_{i_t}(x_t)\mid x_t=x]&&\text{(definition of }\hat g_t)\\
+&=\mathbb E_{i_t}[\nabla f_{i_t}(x)\mid x_t=x]&&\text{(we condition on }x_t=x)\\
+&=\mathbb E_{i_t}[\nabla f_{i_t}(x)]&&(i_t\text{ is independent of }x_t)\\
+&=\sum_{i=1}^n\Pr[i_t=i]\,\nabla f_i(x)&&\text{(definition of expectation)}\\
+&=\frac1n\sum_{i=1}^n\nabla f_i(x)&&(i_t\text{ is uniform on }[n])\\
+&=\nabla f(x)&&\text{(definition of }f)\qquad\blacksquare
+\end{aligned}$$ The independence step: $x_t$ is a function of $(i_0,\ldots,i_{t-1})$, and $\nabla f_{i_t}(x)$ is a function of $i_t$. Functions of independent random variables are independent.`},
+  'l10-step': {ineq: ['E[‖xₜ₊₁ − x*‖²]', 'the right-hand side'], why: String.raw`Expand the square of one step. In the inner product, $\hat g_t$ becomes $\nabla f(x_t)$ in expectation (unbiasedness), and the last term is at most $\eta^2G^2$ by the assumption on the oracle.`,
+    proof: String.raw`For every outcome of the randomness: $$\begin{aligned}
+\|x_{t+1}-x^*\|^2&=\|\Pi_S[x_t-\eta\hat g_t]-x^*\|^2&&\text{(SGD update)}\\
+&\le\|x_t-\eta\hat g_t-x^*\|^2&&\text{(projecting brings us closer to }x^*\in S\text{, Lecture 9)}\\
+&=\|x_t-x^*\|^2-2\eta\,\hat g_t\cdot(x_t-x^*)+\eta^2\|\hat g_t\|^2&&\text{(expanding the square)}
+\end{aligned}$$ Taking expectations over $x_t$ and $\hat g_t$: $$\begin{aligned}
+\mathbb E_{x_t,\hat g_t}\big[\|x_{t+1}-x^*\|^2\big]&\le\mathbb E_{x_t}\big[\|x_t-x^*\|^2\big]-2\eta\,\mathbb E_{x_t,\hat g_t}\big[\hat g_t\cdot(x_t-x^*)\big]+\eta^2\,\mathbb E_{x_t,\hat g_t}\big[\|\hat g_t\|^2\big]&&\text{(linearity of expectation)}
+\end{aligned}$$ The middle term: $$\begin{aligned}
+\mathbb E_{x_t,\hat g_t}\big[\hat g_t\cdot(x_t-x^*)\big]&=\mathbb E_{x\sim x_t}\Big[\mathbb E_{\hat g_t}\big[\hat g_t\cdot(x_t-x^*)\mid x_t=x\big]\Big]&&\text{(law of total expectation)}\\
+&=\mathbb E_{x\sim x_t}\Big[\mathbb E_{\hat g_t}\big[\hat g_t\cdot(x-x^*)\mid x_t=x\big]\Big]&&\text{(we condition on }x_t=x)\\
+&=\mathbb E_{x\sim x_t}\Big[\mathbb E_{\hat g_t}\big[\hat g_t\mid x_t=x\big]\cdot(x-x^*)\Big]&&(x-x^*\text{ is a fixed vector})\\
+&=\mathbb E_{x\sim x_t}\big[\nabla f(x)\cdot(x-x^*)\big]&&\text{(unbiasedness)}\\
+&=\mathbb E_{x_t}\big[\nabla f(x_t)\cdot(x_t-x^*)\big]&&\text{(a single expectation again)}
+\end{aligned}$$ The last term: $\mathbb E_{\hat g_t}[\|\hat g_t\|^2\mid x_t=x]\le G^2$ for every $x$, so also on average over $x_t$: $\mathbb E_{x_t,\hat g_t}[\|\hat g_t\|^2]\le G^2$. Plugging both in gives the lemma. $\blacksquare$`},
+  'l10-gap': {ineq: ['E[f(xₜ) − f(x*)]', 'E[∇f(xₜ)·(xₜ − x*)]'], why: String.raw`Convexity gives the inequality for every outcome of $x_t$, and expectation preserves inequalities.`,
+    proof: String.raw`For every outcome of the randomness, by the first-order characterization of convexity at $x_t$: $$f(x_t)-f(x^*)\le\nabla f(x_t)\cdot(x_t-x^*).$$ Taking expectations over $x_t$ of both sides (expectation preserves inequalities): $$\mathbb E_{x_t}\big[f(x_t)-f(x^*)\big]\le\mathbb E_{x_t}\big[\nabla f(x_t)\cdot(x_t-x^*)\big].\qquad\blacksquare$$`},
+  'l10-rate': {ineq: ['E[f(x̄_T)] − f(x*)', 'D²/(2ηT) + ηG²/2'], why: String.raw`The two lemmas give the same inequalities as for GD, with an expectation on every term. Summing over $t$, the distances telescope, and Jensen's inequality moves from the average loss to the average iterate.`,
+    proof: String.raw`<b>Combining the lemmas.</b> $$\begin{aligned}
+\mathbb E_{x_t}\big[f(x_t)-f(x^*)\big]&\le\mathbb E_{x_t}\big[\nabla f(x_t)\cdot(x_t-x^*)\big]&&\text{(Lemma 2)}\\
+&\le\frac{\mathbb E_{x_t}[\|x_t-x^*\|^2]-\mathbb E_{x_{t+1}}[\|x_{t+1}-x^*\|^2]}{2\eta}+\frac{\eta G^2}2&&\text{(Lemma 1, rearranged)}
+\end{aligned}$$ <b>Summing over $t=0,\ldots,T-1$.</b> $$\begin{aligned}
+\sum_{t=0}^{T-1}\mathbb E_{x_t}\big[f(x_t)-f(x^*)\big]&\le\frac{\|x_0-x^*\|^2-\mathbb E_{x_T}[\|x_T-x^*\|^2]}{2\eta}+\frac{T\eta G^2}2&&\text{(telescoping sum; }x_0\text{ is not random)}\\
+&\le\frac{D^2}{2\eta}+\frac{T\eta G^2}2&&(\|x_0-x^*\|\le D)
+\end{aligned}$$ <b>Dividing by $T$.</b> $$\begin{aligned}
+\frac1T\sum_{t=0}^{T-1}\mathbb E_{x_t}\big[f(x_t)-f(x^*)\big]&\le\frac{D^2}{2\eta T}+\frac{\eta G^2}2&&\text{(dividing by }T)\\
+&=\frac{DG}{\sqrt T}&&\Big(\eta=\frac D{G\sqrt T}\Big)
+\end{aligned}$$ <b>The average iterate.</b> $$\begin{aligned}
+\mathbb E_{\bar x_T}[f(\bar x_T)]-f(x^*)&\le\mathbb E_{x_0,\ldots,x_{T-1}}\Big[\frac1T\sum_{t=0}^{T-1}f(x_t)\Big]-f(x^*)&&\text{(Jensen's inequality)}\\
+&=\frac1T\sum_{t=0}^{T-1}\mathbb E_{x_t}\big[f(x_t)-f(x^*)\big]&&\text{(linearity of expectation)}\\
+&\le\frac{DG}{\sqrt T}&&\text{(previous step)}\qquad\blacksquare
+\end{aligned}$$ We use the average iterate and not the best one: finding the best iterate requires computing $f(x_t)$, which we cannot do with a stochastic gradient oracle.`},
+  'l10-cost': {ineq: ['the larger of the two errors', 'D²/(2ηT) + ηG²/2'], why: String.raw`Every $f_i$ is $G$-Lipschitz, so $\|\hat g_t\|\le G$ and the SGD theorem gives the same bound as for GD. The number of steps is the same, but each step of SGD is $n$ times cheaper.`,
+    proof: String.raw`<b>SGD.</b> $\hat g_t=\nabla f_{i_t}(x_t)$ is a stochastic gradient of $f$, and $\|\hat g_t\|\le G$ since every $f_i$ is $G$-Lipschitz, so $\mathbb E_{\hat g_t}[\|\hat g_t\|^2\mid x_t=x]\le G^2$. By the theorem, $\mathbb E_{\bar x_T}[f(\bar x_T)]-f(x^*)\le\frac{GD}{\sqrt T}$.<br><b>GD.</b> $f$ is $G$-Lipschitz, as an average of $G$-Lipschitz functions, so by Lecture 8, $f(\bar x_T)-f(x^*)\le\frac{GD}{\sqrt T}$.<br><b>Steps.</b> $$\begin{aligned}\frac{GD}{\sqrt T}\le\varepsilon&\iff\sqrt T\ge\frac{GD}\varepsilon&&\text{(rearranging)}\\&\iff T\ge\frac{G^2D^2}{\varepsilon^2}&&\text{(squaring)}\end{aligned}$$ So both need $T=O(1/\varepsilon^2)$ steps, independent of $n$. GD computes $n$ gradients per step, and SGD computes one. $\blacksquare$<br>The proof uses only the convexity of the average $f$, not of each $f_i$.`},
+  'l10-smooth': {why: String.raw`Near $x^*$ the true gradient is almost $0$, so GD takes tiny steps. The stochastic gradient keeps its noise there, so SGD keeps taking steps of length about $\eta\|\hat g_t\|$.`,
+    proof: String.raw`This is a claim about what happens in general, so one example is enough. Take $f(x)=\frac12x^2$ in 1D ($\beta=1$, $x^*=0$) and $\hat g_t=x_t+\xi_t$, with $\xi_t\sim N(0,\sigma^2)$ independent of $x_t$: $$\begin{aligned}
+\mathbb E_{x_{t+1}}[x_{t+1}^2]&=\mathbb E_{x_t,\xi_t}\big[(x_t-\eta(x_t+\xi_t))^2\big]&&\text{(SGD update)}\\
+&=\mathbb E_{x_t,\xi_t}\big[((1-\eta)x_t-\eta\xi_t)^2\big]&&\text{(collecting }x_t)\\
+&=(1-\eta)^2\,\mathbb E_{x_t}[x_t^2]-2\eta(1-\eta)\,\mathbb E_{x_t,\xi_t}[x_t\xi_t]+\eta^2\,\mathbb E_{\xi_t}[\xi_t^2]&&\text{(expanding, linearity)}\\
+&=(1-\eta)^2\,\mathbb E_{x_t}[x_t^2]+\eta^2\sigma^2&&(\mathbb E_{x_t,\xi_t}[x_t\xi_t]=\mathbb E_{x_t}[x_t]\,\mathbb E_{\xi_t}[\xi_t]=0)
+\end{aligned}$$ For $0<\eta<2$ this converges to the value $v$ with $v=(1-\eta)^2v+\eta^2\sigma^2$, that is, $v=\frac{\eta\sigma^2}{2-\eta}>0$. So the expected error converges to $\frac v2=\frac{\eta\sigma^2}{2(2-\eta)}$ and not to $0$, while for GD ($\sigma=0$) it converges to $0$.`},
+  'l10-risk': {ineq: ['E[f(w̄_T)] − f(w*)', 'D²/(2ηT) + ηG²/2'], why: String.raw`The example drawn at step $t$ is fresh: independent of $w_t$. So the gradient of its loss is an unbiased estimate of the gradient of the expected loss, and the SGD theorem applies.`,
+    proof: String.raw`$$\begin{aligned}
+\mathbb E_{\hat g_t}[\hat g_t\mid w_t=w]&=\mathbb E_{(x_t,y_t)}\big[\nabla_w\ell(w_t;x_t,y_t)\mid w_t=w\big]&&\text{(definition of }\hat g_t)\\
+&=\mathbb E_{(x_t,y_t)}\big[\nabla_w\ell(w;x_t,y_t)\mid w_t=w\big]&&\text{(we condition on }w_t=w)\\
+&=\mathbb E_{(x_t,y_t)}\big[\nabla_w\ell(w;x_t,y_t)\big]&&\text{(the example is fresh: independent of }w_t)\\
+&=\mathbb E_{(x,y)\sim\mathcal P}\big[\nabla_w\ell(w;x,y)\big]&&((x_t,y_t)\sim\mathcal P)\\
+&=\nabla_w\,\mathbb E_{(x,y)\sim\mathcal P}\big[\ell(w;x,y)\big]&&\text{(exchanging the gradient and the expectation)}\\
+&=\nabla f(w)&&\text{(definition of }f)\qquad\blacksquare
+\end{aligned}$$ Exchanging the gradient and the expectation requires mild regularity assumptions (they fail for the 0/1 loss: try it). For the hinge loss, use the subgradient $\hat g(w)=-y\,x$ if $y\,w^{\sf T}x<1$, and $0$ otherwise.`},
 'l6-quad': {ineq: ['f(xₜ) − f*', '(1 − η)^{2t}(f(x₀) − f*)'],
   why: String.raw`Here $f'(x)=x$, so one step is $x_{t+1}=(1-\eta)x_t$ and $f(x_{t+1})=(1-\eta)^2f(x_t)$: the error is multiplied by exactly $(1-\eta)^2$ at every step.`,
   proof: String.raw`One step: $x_{t+1}=x_t-\eta x_t=(1-\eta)x_t$, so $f(x_{t+1})=\tfrac12(1-\eta)^2x_t^2=(1-\eta)^2f(x_t)$; subtracting $f(x^*)=0$ gives the contraction $f(x_{t+1})-f(x^*)=(1-\eta)^2\big(f(x_t)-f(x^*)\big)$.
@@ -1076,13 +1282,14 @@ const S = {
   fn: null, dom: null, fc: null, xstar: null, fstar: null,
   x0: {1: [2], 2: [2.4, 1.2]}, eta: 0.5,
   ovr: {beta: '', alpha: '', G: '', D: ''},
-  over: {subg: false, fstar: false, tangent: false, upper: true, lower: true, lip: false, qstar: false, avg: false, best: false, dist: false, opt: false},
+  over: {subg: false, fstar: false, tangent: false, upper: true, lower: true, lip: false, qstar: false, avg: false, best: false, dist: false, opt: false, cloud: false},
   at: 'current',
   lemma: 'none',
   run: null, k: null,
   view: {1: null, 2: null},
-  chart: {tab: 'err', logy: true, logx: false, show: {last: true, avgloss: false, best: false, avgit: false, dist: true, gnorm: false}},
+  chart: {tab: 'err', logy: true, logx: false, show: {last: true, avgloss: false, best: false, avgit: false, mean: false, meanavg: false, dist: true, gnorm: false}},
   playing: null,
+  alg: 'gd', sg: {src: 'batch', sigma: 0.5, m: 1, seed: 1}, // SGD: the source of the stochastic gradient, noise level σ, batch size, random seed
   lemmaOpen: false, fnOpen: false, view3d: false, cam: {az: -0.75, el: 0.62},
 };
 
@@ -1226,7 +1433,70 @@ function consts() {
   const pr = presetOf(S.key[S.dim]);
   return {beta: num(o.beta) ?? S.fc.beta, alpha: num(o.alpha) ?? S.fc.alpha, G: num(o.G) ?? S.fc.G, D: num(o.D) ?? R0, R0,
     eta: S.eta, convex: S.fc.convex, domType: S.dom.type, diam: S.dom.diam, fstar: S.fstar, key: S.fn.key,
+    alg: S.alg, m2star: S.alg === 'sgd' && S.lemma === 'l10-smooth' && S.xstar ? m2At(S.xstar) : undefined, src: srcEff(), sigma: S.sg.sigma, m: S.sg.m, ml: S.fn.ml, data: pr.ml ? paramsFor(pr).data : null, exch: S.fn.exch !== false, Gs: Gs(num(o.G) ?? S.fc.G),
     params: pr.key === 'custom' ? {} : paramsFor(pr), dim: S.dim, x0, Th: Math.max(1, Math.round(+$('#horizon').value || 100))};
+}
+
+/* ---------------- stochastic gradients (Lecture 10) ---------------- */
+const srcEff = () => S.fn && S.fn.ml && S.sg.src === 'batch' && S.fn.nex > 0 ? 'batch' : 'gauss';
+// One stochastic gradient ĝ at x. Random batch: the average of ∇f_i over m examples (indices drawn with repetition, or fresh examples from P). Otherwise ∇f(x) + N(0, σ²I).
+function drawG(x, r, trueG) {
+  if (srcEff() === 'gauss') return {g: (trueG || S.fn.grad(x)).map(v => v + S.sg.sigma * gauss(r)), ex: []};
+  const m = S.sg.m, ex = []; let g = x.map(() => 0);
+  for (let j = 0; j < m; j++) { const e = S.fn.sample(r); ex.push(e); g = add(g, S.fn.gradOf(x, e.ex)); }
+  return {g: mul(g, 1 / m), ex};
+}
+const stepRng = (seed, t) => { const r = rng(Math.imul(seed + 11, 73856093) ^ Math.imul(t + 1, 19349663)); r(); return r; };
+const oracle = (x, t) => S.alg === 'sgd' ? drawG(x, stepRng(S.sg.seed, t)) : {g: S.fn.grad(x), ex: []};
+// E[‖ĝ‖² | x_t = x], exactly: ‖∇f(x)‖² + dσ² for Gaussian noise; (1/m)·E‖∇f_i(x)‖² + (1 − 1/m)‖∇f(x)‖² for a batch
+function m2At(x) { const g = S.fn.grad(x), g2 = dot(g, g); return srcEff() === 'gauss' ? g2 + S.dim * S.sg.sigma ** 2 : S.fn.m2(x) / S.sg.m + (1 - 1 / S.sg.m) * g2; }
+// G with E[‖ĝ‖² | x_t = x] ≤ G² for all x ∈ S (∞ if there is none)
+let gsCache = {key: '', v: Infinity};
+function Gs(G) {
+  if (srcEff() === 'gauss') return isF(G) ? Math.sqrt(G * G + S.dim * S.sg.sigma ** 2) : Infinity;
+  const m = S.sg.m; if (isF(S.fn.m2sup) && isF(G)) return Math.sqrt(S.fn.m2sup / m + (1 - 1 / m) * G * G);
+  if (!S.dom.bounded) return Infinity;
+  const key = fnKeyStr() + JSON.stringify(S.domSpec[S.dim]) + m; if (gsCache.key === key) return gsCache.v;
+  let v = 0; const b = regionBox(); for (const q of S.dom.poly || S.dom.segment || []) v = Math.max(v, m2At(q));
+  for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) v = Math.max(v, m2At(S.dom.proj([b[0][0] + (b[0][1] - b[0][0]) * i / 12, b[1][0] + (b[1][1] - b[1][0]) * j / 12])));
+  gsCache = {key, v: Math.sqrt(v)}; return gsCache.v;
+}
+// Many independent runs of SGD from the same x₀: the expectations in Lecture 10 are estimated by averages over these runs.
+const EKEYS = ['err', 'avgLoss', 'avgIt', 'dist2', 'inner', 'gh2', 'd1'];
+let ensCache = {key: ''};
+function ens() {
+  const T = S.run.xs.length - 1, Th = Math.max(1, Math.round(+$('#horizon').value || 100)); let N = Math.max(60, Math.min(Th, 2000)); while (N < T && N < 4000) N *= 2;
+  const x0 = S.run.xs[0], key = [fnKeyStr(), JSON.stringify(S.domSpec[S.dim]), x0, S.eta, S.sg.sigma, S.sg.m, S.sg.seed, srcEff(), N, S.xstar].join('|');
+  if (ensCache.key === key) return ensCache;
+  const R = Math.round(clamp(160000 / (N * (S.fn.cost || 1)), 40, 400)), fs = S.fstar ?? 0, xs = S.xstar, eta = S.eta, f = S.fn.f, r = rng(Math.imul(S.sg.seed + 5, 2654435761));
+  const s = {}, q = {}; for (const k of EKEYS) { s[k] = new Float64Array(N + 1); q[k] = new Float64Array(N + 1); }
+  const put = (k, t, v) => { s[k][t] += v; q[k][t] += v * v; }, traces = []; let Nok = N;
+  for (let i = 0; i < R; i++) {
+    let x = x0, sum = x0.map(() => 0), se = 0; const tr = i < 12 ? [] : null;
+    for (let t = 0; t <= Nok; t++) {
+      const e = f(x) - fs; if (!isF(e) || nrm(x) > 1e8) { Nok = t - 1; break; }
+      put('err', t, e); if (t) { const a = f(mul(sum, 1 / t)) - fs; put('avgLoss', t, se / t); put('avgIt', t, a); if (tr) tr.push([t, a]); }
+      const g = S.fn.grad(x), gh = drawG(x, r, g).g, xn = S.dom.proj(sub(x, mul(gh, eta))); put('gh2', t, dot(gh, gh));
+      if (xs) { const d = sub(x, xs), dn = sub(xn, xs), d2 = dot(d, d), inn = dot(g, d); put('dist2', t, d2); put('inner', t, inn); put('d1', t, dot(dn, dn) - d2 + 2 * eta * inn); }
+      sum = add(sum, x); se += e; x = xn;
+    }
+    if (tr) traces.push(tr);
+  }
+  const mean = (k, t) => s[k][t] / R, serr = (k, t) => Math.sqrt(Math.max(0, q[k][t] / R - (s[k][t] / R) ** 2) / R);
+  ensCache = {key, N: Nok, R, mean, se: serr, traces, G2: Math.max(...Array.from({length: Nok + 1}, (_, t) => mean('gh2', t)))};
+  return ensCache;
+}
+// plain GD from the same x₀ with the same η, for comparison
+function gdRef(N) { let x = S.run.xs[0], sum = x.map(() => 0); const F = [S.fn.f(x)], gn = [nrm(S.fn.grad(x))], avg = [null];
+  for (let t = 1; t <= N; t++) { sum = add(sum, x); x = S.dom.proj(sub(x, mul(S.fn.grad(x), S.eta))); const v = S.fn.f(x); if (!isF(v)) break; F.push(v); gn.push(nrm(S.fn.grad(x))); avg.push(S.fn.f(mul(sum, 1 / t))); } return {F, gn, avg}; }
+let gdCache = {key: ''};
+function gdCached(N) { const key = [fnKeyStr(), JSON.stringify(S.domSpec[S.dim]), S.run.xs[0], S.eta].join('|'); if (gdCache.key !== key || gdCache.N < N) gdCache = Object.assign({key, N}, gdRef(N)); return gdCache; }
+// the possible values of x_t − ηĝ_t given x_t: all n of them for a single random index, otherwise 300 draws
+function cloudAt(k) {
+  const x = S.run.xs[k]; let gs;
+  if (srcEff() === 'batch' && S.sg.m === 1 && S.fn.examples) gs = S.fn.examples.map(e => S.fn.gradOf(x, e));
+  else { const r = rng(4242), g = S.fn.grad(x); gs = Array.from({length: 300}, () => drawG(x, r, g).g); }
+  return {pts: gs.map(g => sub(x, mul(g, S.eta))), mean: sub(x, mul(S.fn.grad(x), S.eta))};
 }
 
 /* ---------------- running GD ---------------- */
@@ -1235,14 +1505,14 @@ function resetRun() {
   const x0 = S.dom.proj(S.x0[S.dim]); S.x0[S.dim] = x0;
   if (S.fn.xstarFor && S.dom.type === 'R') { S.xstar = S.fn.xstarFor(x0); S.fstar = S.fn.f(S.xstar); }
   const f0 = S.fn.f(x0);
-  S.run = {xs: [x0], ys: [null], F: [f0], gs: [], sumX: x0.map(() => 0), sumErr: 0, avgLoss: [null], best: [null], avgIt: [null], xbar: [null], Gt: [0], div: false};
+  S.run = {xs: [x0], ys: [null], F: [f0], gs: [], gh: [], sumX: x0.map(() => 0), sumErr: 0, avgLoss: [null], best: [null], avgIt: [null], xbar: [null], Gt: [0], div: false};
   S.k = null;
   renderAll();
 }
 function gradAt(t) { const r = S.run; if (!r.gs[t]) r.gs[t] = S.fn.grad(r.xs[t]); return r.gs[t]; }
 function step1() {
   const r = S.run; if (r.div) return false;
-  const t = r.xs.length - 1, x = r.xs[t], g = gradAt(t);
+  const t = r.xs.length - 1, x = r.xs[t], gh = oracle(x, t), g = gh.g; r.gh[t] = gh; if (S.alg !== 'sgd') r.gs[t] = g;
   const y = sub(x, mul(g, S.eta)), xn = S.dom.proj(y);
   const fx = S.fn.f(xn);
   if (!xn.every(isF) || nrm(xn) > 1e10 || !isF(fx)) { r.div = true; return false; }
@@ -1270,7 +1540,7 @@ function randomX0() {
   if (S.dom.bounded) { const rb = regionBox(); box = box.map((r, i) => { const lo = Math.max(r[0], rb[i][0]), hi = Math.min(r[1], rb[i][1]); return lo < hi ? [lo, hi] : rb[i]; }); }
   let x = box.map(r => r[0] + Math.random() * (r[1] - r[0]));
   if (S.dom.type !== 'R') { for (let tries = 0; tries < 50 && !S.dom.contains(x); tries++) x = box.map(r => r[0] + Math.random() * (r[1] - r[0])); x = S.dom.proj(x); }
-  S.x0[S.dim] = x; if (S.fn.xstarFor) computeOptimum(); renderRunPanel(); resetRun(); renderFnInfo(); runSteps(20);
+  S.sg.seed++; S.x0[S.dim] = x; if (S.fn.xstarFor) computeOptimum(); renderRunPanel(); resetRun(); renderFnInfo(); runSteps(20);
 }
 function ctxObj() {
   const r = S.run, c = consts(), fs = S.fstar;
@@ -1383,6 +1653,7 @@ function draw1D(cv, h, o) {
   if (o.ys && o.ys[k + 1] != null) { const y = o.ys[k + 1]; const fy = o.f(y); dot0(ctx, X(y), Y(fy), 4.5, '#fff', COL.y, 1.8); ctx.setLineDash([3, 3]); ctx.strokeStyle = COL.y; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(y), Y(fy)); ctx.lineTo(X(xs[k + 1]), Y(F[k + 1])); ctx.stroke(); ctx.setLineDash([]); label(ctx, 'y', X(y) + 7, Y(fy) - 9, COL.y); }
   // distance overlay (1D)
   if (o.over.dist && o.xstar != null) { const yy = h - m.b - 14; ctx.strokeStyle = COL.dist; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(o.xstar), yy); ctx.lineTo(X(xs[k]), yy); ctx.stroke(); label(ctx, '‖xₜ − x*‖', (X(o.xstar) + X(xs[k])) / 2, yy - 9, COL.dist, 'center'); }
+  if (o.cloud) { ctx.globalAlpha = 0.35; for (const [q] of o.cloud.pts) dot0(ctx, X(q), Y(o.f(q)), 3.2, CLOUD, null); ctx.globalAlpha = 1; const q = o.cloud.mean[0]; dot0(ctx, X(q), Y(o.f(q)), 6.5, null, '#191919', 2.2); }
   if (o.xstar != null && isF(o.fstar)) star(ctx, X(o.xstar), Y(o.fstar), 7, COL.xstar);
   if (o.over.avg && o.xbar) diamond(ctx, X(o.xbar), Y(o.f(o.xbar)), 6, COL.avg);
   if (o.over.best && o.bestX != null) star(ctx, X(o.bestX), Y(o.f(o.bestX)), 7, COL.best);
@@ -1487,8 +1758,9 @@ function draw2D(cv, h, o) {
     if (k < T) { const y = o.ys[k + 1] || xs[k + 1]; arrow(ctx, X(p[0]), Y(p[1]), X(y[0]), Y(y[1]), '#0b4f9c', 2.2, 8);
       if (o.ys[k + 1]) { dot0(ctx, X(y[0]), Y(y[1]), 4.5, '#fff', COL.y, 1.8); label(ctx, `y${sub_(k + 1)}`, X(y[0]) + 8, Y(y[1]) - 9, COL.y);
         if (o.over.dist && o.xstar) { ctx.strokeStyle = COL.dist; ctx.setLineDash([2, 3]); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(X(y[0]), Y(y[1])); ctx.lineTo(X(o.xstar[0]), Y(o.xstar[1])); ctx.lineTo(X(xs[k + 1][0]), Y(xs[k + 1][1])); ctx.stroke(); ctx.setLineDash([]); } } }
-    else if (nrm(g) > 0) { const y = sub(p, mul(g, o.eta)); ctx.setLineDash([4, 3]); arrow(ctx, X(p[0]), Y(p[1]), X(y[0]), Y(y[1]), 'rgba(11,79,156,.6)', 1.6, 7); ctx.setLineDash([]); }
+    else if (nrm(g) > 0) { const y = sub(p, mul(o.ng || g, o.eta)); ctx.setLineDash([4, 3]); arrow(ctx, X(p[0]), Y(p[1]), X(y[0]), Y(y[1]), 'rgba(11,79,156,.6)', 1.6, 7); ctx.setLineDash([]); }
   }
+  if (o.cloud) { ctx.globalAlpha = o.cloud.pts.length > 100 ? 0.45 : 0.7; for (const q of o.cloud.pts) dot0(ctx, X(q[0]), Y(q[1]), 3, CLOUD, '#fff', 0.7); ctx.globalAlpha = 1; dot0(ctx, X(o.cloud.mean[0]), Y(o.cloud.mean[1]), 6, null, '#191919', 2.2); }
   if (o.xstar) star(ctx, X(o.xstar[0]), Y(o.xstar[1]), 8, COL.xstar);
   if (o.over.avg && o.xbar) diamond(ctx, X(o.xbar[0]), Y(o.xbar[1]), 6.5, COL.avg);
   if (o.over.best && o.bestX) star(ctx, X(o.bestX[0]), Y(o.bestX[1]), 7.5, COL.best);
@@ -1603,6 +1875,7 @@ function draw3D(cv, h, o) {
   for (let t = start; t <= T; t++) { if (!inReg(r.xs[t])) continue; const q = SP(t); if (t === start) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); }
   ctx.stroke();
   for (let t = start; t <= T; t++) { if (t === k || !inReg(r.xs[t])) continue; const q = SP(t); dot0(ctx, q[0], q[1], T - start > 60 ? 2 : 3, COL.traj, '#fff', 1); }
+  if (o.cloud) { ctx.globalAlpha = 0.5; for (const y of o.cloud.pts) { if (!inReg(y)) continue; const q = P(y[0], y[1], Math.min(f(y), zmax)); dot0(ctx, q[0], q[1], 2.6, CLOUD, null); } ctx.globalAlpha = 1; const y = o.cloud.mean; if (inReg(y)) { const q = P(y[0], y[1], Math.min(f(y), zmax)); dot0(ctx, q[0], q[1], 6, null, '#191919', 2.2); } }
   if (o.xstar && inReg(o.xstar)) { const q = P(o.xstar[0], o.xstar[1], o.fstar); star(ctx, q[0], q[1], 8, COL.xstar); }
   if (o.over.avg && o.xbar && inReg(o.xbar)) { const q = P(o.xbar[0], o.xbar[1], Math.min(f(o.xbar), zmax)); diamond(ctx, q[0], q[1], 6.5, COL.avg); }
   if (o.over.best && o.bestX && inReg(o.bestX)) { const q = P(o.bestX[0], o.bestX[1], Math.min(f(o.bestX), zmax)); star(ctx, q[0], q[1], 7.5, COL.best); }
@@ -1656,7 +1929,7 @@ function drawSlice() {
   // window: show the step, and the minimizers of the bounding quadratics
   const cand = [];
   const xs = [0], F = [f1(0)];
-  if (k < r.xs.length - 1) { const q = r.ys[k + 1] || r.xs[k + 1]; const s1 = dot(sub(q, p), u); xs.push(s1); F.push(f1(s1)); cand.push(Math.abs(s1)); }
+  if (k < r.xs.length - 1 && S.alg !== 'sgd') { const q = r.ys[k + 1] || r.xs[k + 1]; const s1 = dot(sub(q, p), u); xs.push(s1); F.push(f1(s1)); cand.push(Math.abs(s1)); }
   else cand.push(S.eta * gn);
   if (S.over.upper && isF(c.beta) && c.beta > 0) cand.push(gn / c.beta);
   if (S.xstar) { const ss = dot(sub(S.xstar, p), u); if (ss > 0) cand.push(ss); }
@@ -1677,7 +1950,7 @@ function drawSlice() {
   const over = {tangent: S.over.tangent, upper: S.over.upper, lower: S.over.lower, subg: S.over.subg};
   const one = S.dim === 1;
   $('#sliceTitle').innerHTML = one ? `Bounds at x<sub>${k}</sub>, zoomed in <small>— s = distance from x<sub>${k}</sub> in the direction of the step</small>`
-    : `Bounds at x<sub>${k}</sub> along the step direction <small>— g(s) = f(x<sub>${k}</sub> + s·u) with u = −∇f(x<sub>${k}</sub>)/‖∇f(x<sub>${k}</sub>)‖ (1-dimensional characterization, Lecture 6)</small>`;
+    : `Bounds at x<sub>${k}</sub> along ${S.alg === 'sgd' ? 'the direction −∇f (the GD step)' : 'the step direction'} <small>— g(s) = f(x<sub>${k}</sub> + s·u) with u = −∇f(x<sub>${k}</sub>)/‖∇f(x<sub>${k}</sub>)‖ (1-dimensional characterization, Lecture 6)</small>`;
   draw1D($('#slice'), 250, {view, f: f1, df: df1, traj: xs, F, k: 0, ys: null, c, over, overlayAt: [0], xstar: null, fstar: null, fstarLine: showFstar ? S.fstar : null, noLowerLine: true, xlabel: 's', kLabel: `x${sub_(k)}`, annot: annotFor(k, 0, xs.length > 1 ? xs[1] : null)});
   // mark x_{k+1}
   const it = [`<span><span class="sw" style="border-color:${COL.f}"></span>${one ? 'f' : 'f along the line'}</span>`];
@@ -1688,6 +1961,17 @@ function drawSlice() {
   if (xs.length > 1) it.push(`<span><span class="mk" style="background:${COL.traj};border-radius:50%"></span>x${sub_(k)} at s = 0 and x${sub_(k + 1)}</span>`);
   $('#sliceLegend').innerHTML = it.join('');
 }
+let popImg = {key: ''};
+function popImage(ml, sp, R) {
+  const key = ml + sp; if (popImg.key === key) return popImg.cv;
+  const N = 150, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'), im = c.createImageData(N, N), mu = POP.mu;
+  const mix = ml === 'cls' ? [[37, 125, 224], [244, 114, 48]] : [[90, 90, 84], [90, 90, 84]];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = -R + 2 * R * (i + .5) / N, y = R - 2 * R * (j + .5) / N; let a, q;
+    if (ml === 'cls') { const p = Math.exp(-((x - mu[0]) ** 2 + (y - mu[1]) ** 2) / (2 * sp * sp)), m = Math.exp(-((x + mu[0]) ** 2 + (y + mu[1]) ** 2) / (2 * sp * sp)); a = Math.min(1, p + m); q = p / (p + m || 1); }
+    else { a = Math.abs(x) <= POP.A ? Math.exp(-((y - POP.line[0] * x - POP.line[1]) ** 2) / (2 * sp * sp)) : 0; q = 1; }
+    const o = 4 * (j * N + i); for (let h = 0; h < 3; h++) im.data[o + h] = q * mix[0][h] + (1 - q) * mix[1][h]; im.data[o + 3] = 255 * 0.55 * a; }
+  c.putImageData(im, 0, 0); popImg = {key, cv}; return cv;
+}
 function drawData() {
   const wrap = $('#dataWrap'); const ml = S.fn.ml; wrap.hidden = !ml; if (!ml) return;
   const cv = $('#data'); const {ctx, w, h} = setupCanvas(cv, 220);
@@ -1697,16 +1981,23 @@ function drawData() {
   ctx.strokeStyle = '#efefea'; ctx.lineWidth = 1;
   for (let t = -3; t <= 3; t++) { ctx.beginPath(); ctx.moveTo(X(t), Y(-R)); ctx.lineTo(X(t), Y(R)); ctx.moveTo(X(-R), Y(t)); ctx.lineTo(X(R), Y(t)); ctx.stroke(); }
   ctx.strokeStyle = '#c8c8c2'; ctx.beginPath(); ctx.moveTo(X(-R), Y(0)); ctx.lineTo(X(R), Y(0)); ctx.moveTo(X(0), Y(-R)); ctx.lineTo(X(0), Y(R)); ctx.stroke();
-  const wcur = S.run.xs[curK()];
+  const wcur = S.run.xs[curK()], pop = paramsFor(presetOf(S.key[2])).data === 'pop', sp = spreadOf(ml), sgdB_ = S.alg === 'sgd' && srcEff() === 'batch', k = curK();
+  const T = S.run.xs.length - 1, kb = k < T ? k : k - 1; // the step whose examples are highlighted
+  const seen = pop && sgdB_ ? S.run.gh.slice(Math.max(0, kb - 299), kb + 1).flatMap(q => q.ex.map(e => e.ex)).slice(-600) : [], cur = sgdB_ && kb >= 0 && S.run.gh[kb] ? S.run.gh[kb].ex : [];
+  if (pop) ctx.drawImage(popImage(ml, sp, R), X(-R), Y(R), 2 * R * sc, 2 * R * sc);
+  const mark = () => { ctx.strokeStyle = '#191919'; ctx.lineWidth = 2; for (const e of cur.slice(0, 200)) { ctx.beginPath(); ctx.arc(X(e.ex[0]), Y(e.ex[1]), 8, 0, 2 * Math.PI); ctx.stroke(); } };
+  const nSel = `<select id="dataN" style="width:auto;flex:none" aria-label="Number of examples">${[10, 24, 30, 100, 300, 1000].map(v => `<option value="${v}" ${v === DATA.n[ml] ? 'selected' : ''}>n = ${v}</option>`).join('')}</select><button class="btn sm" data-act="newdata" title="n new samples from 𝒫">New data</button><button class="btn sm" data-act="cleardata">Clear</button>`;
+  const ring = cur.length ? ` <span class="mk" style="border:2px solid #191919;border-radius:50%"></span> ${cur.length > 1 ? 'batch' : 'example'} used in step ${kb}` : '';
   ctx.save(); ctx.beginPath(); ctx.rect(X(-R), Y(R), 2 * R * sc, 2 * R * sc); ctx.clip();
   if (ml === 'reg') {
-    $('#dataTitle').innerHTML = `Data (aᵢ, bᵢ) and the line b = w₁a + w₂ at the inspected step <small>— click to add a point</small>`;
+    $('#dataTitle').innerHTML = pop ? `Population 𝒫 (darker = more likely)${seen.length ? ', the examples drawn so far,' : ''} and the line b = w₁a + w₂` : `Data (aᵢ, bᵢ) and the line b = w₁a + w₂ at the inspected step <small>— click to add a point</small>`;
     if (S.xstar) { ctx.strokeStyle = '#8a8a84'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X(-R), Y(S.xstar[0] * -R + S.xstar[1])); ctx.lineTo(X(R), Y(S.xstar[0] * R + S.xstar[1])); ctx.stroke(); ctx.setLineDash([]); }
     ctx.strokeStyle = COL.traj; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(X(-R), Y(wcur[0] * -R + wcur[1])); ctx.lineTo(X(R), Y(wcur[0] * R + wcur[1])); ctx.stroke();
-    for (const d of DATA.reg) { ctx.strokeStyle = 'rgba(244,114,48,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(d[0]), Y(d[1])); ctx.lineTo(X(d[0]), Y(wcur[0] * d[0] + wcur[1])); ctx.stroke(); dot0(ctx, X(d[0]), Y(d[1]), 4, '#191919', '#fff', 1); }
-    $('#dataCtl').innerHTML = `<span class="sw" style="border-color:${COL.traj}"></span> current w <span class="sw dash" style="border-color:#8a8a84"></span> optimal w* <span style="color:${COL.avg}">│</span> residuals <span class="grow"></span><button class="btn sm" data-act="newdata">New data</button><button class="btn sm" data-act="cleardata">Clear</button>`;
+    for (const d of pop ? seen : DATA.reg) { ctx.strokeStyle = pop ? 'rgba(0,0,0,0)' : 'rgba(244,114,48,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(d[0]), Y(d[1])); ctx.lineTo(X(d[0]), Y(wcur[0] * d[0] + wcur[1])); ctx.stroke(); dot0(ctx, X(d[0]), Y(d[1]), pop ? 3 : 4, '#191919', '#fff', 1); }
+    mark();
+    $('#dataCtl').innerHTML = `<span class="sw" style="border-color:${COL.traj}"></span> current w <span class="sw dash" style="border-color:#8a8a84"></span> optimal w*${pop ? '' : ` <span style="color:${COL.avg}">│</span> residuals`}${ring} <span class="grow"></span>${pop ? '' : nSel}`;
   } else {
-    $('#dataTitle').innerHTML = `Data zᵢ with labels yᵢ = ±1 and the classifier w·z = 0 <small>— click to add a point</small>`;
+    $('#dataTitle').innerHTML = pop ? `Population 𝒫 (color = likely label, darker = more likely)${seen.length ? ', the examples drawn so far,' : ''} and the classifier wᵀx = 0` : `Examples xᵢ with labels yᵢ = ±1 and the classifier wᵀx = 0 <small>— click to add a point</small>`;
     // shade predicted half-planes
     const wn = nrm(wcur);
     if (wn > 1e-9) { const u = mul(wcur, 1 / wn), pv = [-u[1], u[0]], L = 10;
@@ -1715,11 +2006,13 @@ function drawData() {
       arrow(ctx, X(0), Y(0), X(Math.min(2.5, wn) * u[0]), Y(Math.min(2.5, wn) * u[1]), COL.traj, 2, 8); label(ctx, 'w', X(Math.min(2.5, wn) * u[0]) + 8, Y(Math.min(2.5, wn) * u[1]), COL.traj); }
     if (S.xstar && nrm(S.xstar) > 1e-9) { const u = mul(S.xstar, 1 / nrm(S.xstar)), pv = [-u[1], u[0]], L = 10; ctx.strokeStyle = '#8a8a84'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X(pv[0] * L), Y(pv[1] * L)); ctx.lineTo(X(-pv[0] * L), Y(-pv[1] * L)); ctx.stroke(); ctx.setLineDash([]); }
     let errs = 0;
-    for (const d of DATA.cls) { const pred = wcur[0] * d[0] + wcur[1] * d[1]; const wrong = d[2] * pred <= 0; if (wrong) errs++;
-      if (d[2] > 0) dot0(ctx, X(d[0]), Y(d[1]), 4.5, COL.traj, wrong ? '#e03a3b' : '#fff', wrong ? 2.2 : 1);
-      else { ctx.fillStyle = COL.avg; ctx.fillRect(X(d[0]) - 4, Y(d[1]) - 4, 8, 8); ctx.lineWidth = wrong ? 2.2 : 1; ctx.strokeStyle = wrong ? '#e03a3b' : '#fff'; ctx.strokeRect(X(d[0]) - 4, Y(d[1]) - 4, 8, 8); } }
-    $('#dataCtl').innerHTML = `<span class="mk" style="background:${COL.traj};border-radius:50%"></span> y = +1 <span class="mk" style="background:${COL.avg}"></span> y = −1 · red outline = misclassified (${errs}/${DATA.cls.length}) · dashed = w* <span class="grow"></span>
-      add: <div class="seg small" id="lblSeg"><button data-l="1" class="${DATA.label > 0 ? 'on' : ''}">+1</button><button data-l="-1" class="${DATA.label < 0 ? 'on' : ''}">−1</button></div><button class="btn sm" data-act="newdata">New data</button><button class="btn sm" data-act="cleardata">Clear</button>`;
+    const ps = pop ? 3.4 : DATA.cls.length > 150 ? 3 : 4.5;
+    for (const d of pop ? seen : DATA.cls) { const pred = wcur[0] * d[0] + wcur[1] * d[1]; const wrong = d[2] * pred <= 0; if (wrong) errs++;
+      if (d[2] > 0) dot0(ctx, X(d[0]), Y(d[1]), ps, COL.traj, wrong ? '#e03a3b' : '#fff', wrong ? 2.2 : 1);
+      else { ctx.fillStyle = COL.avg; ctx.fillRect(X(d[0]) - ps + .5, Y(d[1]) - ps + .5, 2 * ps - 1, 2 * ps - 1); ctx.lineWidth = wrong ? 2.2 : 1; ctx.strokeStyle = wrong ? '#e03a3b' : '#fff'; ctx.strokeRect(X(d[0]) - ps + .5, Y(d[1]) - ps + .5, 2 * ps - 1, 2 * ps - 1); } }
+    mark(); const popErr = pop ? popPhi(CLS_LOSS.zeroone, 'zeroone', dot(wcur, POP.mu), Math.max(1e-9, sp * wn))[0] : 0;
+    $('#dataCtl').innerHTML = `<span class="mk" style="background:${COL.traj};border-radius:50%"></span> y = +1 <span class="mk" style="background:${COL.avg}"></span> y = −1 · red outline = misclassified (${pop ? `${(100 * popErr).toFixed(1)}% of 𝒫` : `${errs}/${DATA.cls.length}`}) · dashed = w*${ring} <span class="grow"></span>
+      ${pop ? '' : `add: <div class="seg small" id="lblSeg"><button data-l="1" class="${DATA.label > 0 ? 'on' : ''}">+1</button><button data-l="-1" class="${DATA.label < 0 ? 'on' : ''}">−1</button></div>${nSel}`}`;
   }
   ctx.restore();
 }
@@ -1736,6 +2029,10 @@ function annotFor(k, posK, posK1) {
     const gt = id === 'l7-progress' ? c.eta / (2 * c.R0 ** 2) * (fk - fs) ** 2 : c.eta / 2 * g * g;
     if (fk1 !== undefined) out.push({x: posK1, dx: 10, y0: fk - gt, y1: fk, color: INKC, dash: [4, 3], label: 'guaranteed'});
   }
+  if (id === 'l10-gap' && S.xstar) {
+    out.push({x: posK, dx: -10, y0: fs, y1: fk, color: BL, label: 'error', left: true});
+    if (S.dim === 1) out.push({x: posK, dx: 10, y0: fk - dot(gradAt(k), sub(r.xs[k], S.xstar)), y1: fk, color: INKC, dash: [4, 3], label: '∇f(xₜ)·(xₜ − x*)'});
+  }
   if (id === 'l8-gap') {
     out.push({x: posK, dx: -10, y0: fs, y1: fk, color: BL, label: 'error', left: true});
     out.push({x: posK, dx: 10, y0: fk - g * g / (2 * c.alpha), y1: fk, color: INKC, dash: [4, 3], label: '‖∇f‖²/(2α)'});
@@ -1750,16 +2047,32 @@ function annotFor(k, posK, posK1) {
 /* ---------------- plots made for specific results ---------------- */
 // A longer run from the same x₀ and η (not shown on the main plot), so a one-step result can be compared over many steps.
 function shadowRun(N) {
-  const xs = [S.run.xs[0]], F = [S.fn.f(xs[0])], gs = [];
+  const xs = [S.run.xs[0]], F = [S.fn.f(xs[0])], gs = [], gh = [];
   const T = S.run.xs.length - 1, fs = S.fstar, tiny = fs != null ? 1e-12 * (1 + Math.abs(F[0] - fs)) : -Infinity;
-  for (let t = 0; t < N; t++) { const g = S.fn.grad(xs[t]); gs.push(g); const xn = S.dom.proj(sub(xs[t], mul(g, S.eta))); const fx = S.fn.f(xn); if (!xn.every(isF) || !isF(fx) || nrm(xn) > 1e10) break; xs.push(xn); F.push(fx);
+  for (let t = 0; t < N; t++) { gs.push(S.fn.grad(xs[t])); const g = S.alg === 'sgd' ? oracle(xs[t], t).g : gs[t]; gh.push(g); const xn = S.dom.proj(sub(xs[t], mul(g, S.eta))); const fx = S.fn.f(xn); if (!xn.every(isF) || !isF(fx) || nrm(xn) > 1e10) break; xs.push(xn); F.push(fx);
     if (t + 1 >= T && fs != null && fx - fs <= tiny) break; } // converged to machine precision: nothing more to compare
   gs.push(S.fn.grad(xs[xs.length - 1]));
-  return {xs, F, gs};
+  gh.push(gs[gs.length - 1]); return {xs, F, gs, gh};
 }
 const BLUE = '#257de0', ORANGE = '#f47230', INK = '#3d3d38';
 const err_ = (sh, t, fs) => sh.F[t] - fs;
 const CPLOT = {
+  'l10-step': {title: 'Lemma 1, for each step', logy: false, ens: true,
+    sub: 'Per step t: E[‖xₜ₊₁ − x*‖²] (blue) and the right-hand side E[‖xₜ − x*‖²] − 2ηE[∇f(xₜ)·(xₜ − x*)] + η²G² (dashed). Expectations are averages over many independent runs of SGD from the same x₀.',
+    series: [{name: 'E[‖xₜ₊₁ − x*‖²]', color: BLUE, step: true, f: (t, sh, c, fs, E) => t + 1 <= E.N ? E.mean('dist2', t + 1) : null},
+             {name: 'right-hand side', color: INK, dash: [6, 4], step: true, f: (t, sh, c, fs, E) => t <= E.N ? E.mean('dist2', t) - 2 * c.eta * E.mean('inner', t) + c.eta ** 2 * GsEff(c, E) ** 2 : null}]},
+  'l10-gap': {title: 'Lemma 2, for each step', logy: false, ens: true,
+    sub: 'Per iterate: E[f(xₜ)] − f* (blue) and E[∇f(xₜ)·(xₜ − x*)] (dashed). Expectations are averages over many independent runs of SGD from the same x₀.',
+    series: [{name: 'E[f(xₜ)] − f*', color: BLUE, f: (t, sh, c, fs, E) => t <= E.N ? E.mean('err', t) : null},
+             {name: 'E[∇f(xₜ)·(xₜ − x*)]', color: INK, dash: [6, 4], f: (t, sh, c, fs, E) => t <= E.N ? E.mean('inner', t) : null}]},
+  'l10-smooth': {title: 'Size of the gradients', logy: true, ens: true,
+    sub: 'Per step t: the size of the stochastic gradient, √E[‖ĝₜ‖²] (orange), and the size of the gradient in GD from the same x₀ (blue). In GD the gradient vanishes; in SGD the stochastic gradient does not.',
+    series: [{name: 'SGD: √E[‖ĝₜ‖²]', color: ORANGE, f: (t, sh, c, fs, E) => t <= E.N ? Math.sqrt(E.mean('gh2', t)) : null},
+             {name: 'GD: ‖∇f(xₜ)‖', color: BLUE, f: (t, sh) => gdCached(sh.F.length).gn[t]}]},
+  'l10-cost': {title: 'Error against the number of computed gradients', logy: true, logx: true, ens: true, xlabel: 'computed gradients ∇fᵢ',
+    sub: 'Error of the average iterate. Each GD step computes n gradients, each SGD step computes m (the batch size). Same η, same number of steps.',
+    xy: (E, fs) => { const gd = gdCached(E.N), n = S.fn.nex, m = Math.min(S.sg.m, 1e9), a = [], b = []; for (let t = 1; t <= E.N; t++) { a.push([t * m, E.mean('avgIt', t)]); if (gd.avg[t] != null) b.push([t * n, gd.avg[t] - fs]); } return [a, b]; },
+    series: [{name: 'SGD: E[f(x̄_T)] − f*', color: ORANGE}, {name: 'GD: f(x̄_T) − f*', color: BLUE}]},
   'l7-progress': {title: 'Large error ⇒ large progress', logy: true,
     sub: 'Per step t: the error f(xₜ) − f* (blue), the progress f(xₜ) − f(xₜ₊₁) made by the step (orange), and the progress the lemma guarantees, η/(2‖x₀ − x*‖²)·(f(xₜ) − f*)² (dashed). Orange is always above dashed: a large error forces a large step of progress.',
     series: [{name: 'error f(xₜ) − f*', color: BLUE, f: (t, sh, c, fs) => err_(sh, t, fs)},
@@ -1788,21 +2101,22 @@ const CPLOT = {
   'l81-proj': {title: 'Projecting brings us closer to x*', logy: false,
     sub: 'Per step t: ‖xₜ₊₁ − x*‖ after projecting onto S (blue) and ‖yₜ₊₁ − x*‖ before (dashed). Blue is always below dashed.',
     series: [{name: '‖xₜ₊₁ − x*‖ (after projecting)', color: BLUE, step: true, f: (t, sh) => sh.xs[t + 1] ? nrm(sub(sh.xs[t + 1], S.xstar)) : null},
-             {name: '‖yₜ₊₁ − x*‖ (before)', color: INK, dash: [6, 4], step: true, f: (t, sh, c) => nrm(sub(sub(sh.xs[t], mul(sh.gs[t], c.eta)), S.xstar))}]},
+             {name: '‖yₜ₊₁ − x*‖ (before)', color: INK, dash: [6, 4], step: true, f: (t, sh, c) => nrm(sub(sub(sh.xs[t], mul(sh.gh[t], c.eta)), S.xstar))}]},
 };
-const lemPlotOn = () => !!(CPLOT[S.lemma] && S.fstar != null && S.xstar);
+const lemPlotOn = () => { const P = CPLOT[S.lemma]; return !!(P && S.fstar != null && S.xstar && (!P.ens || S.alg === 'sgd') && (!P.xy || isF(S.fn.nex) && S.fn.nex > 0)); };
 function drawLemPlot() {
   const card = $('#lemPlotCard'), P = CPLOT[S.lemma];
   if (!lemPlotOn()) { card.hidden = true; return; }
   card.hidden = false;
   const c = consts(), fs = S.fstar, T = S.run.xs.length - 1, k = curK();
   const sh = S.sh || shadowRun(Math.max(40, T));
-  const A = {tmin: P.logx ? 1 : 0, tmax: Math.max(5, sh.F.length - 1), logx: !!P.logx};
+  const xyd = P.xy ? P.xy(ens(), fs) : null;
+  const A = {tmin: P.logx ? 1 : 0, tmax: xyd ? Math.max(10, ...xyd.map(d => d.length ? d[d.length - 1][0] : 1)) : Math.max(5, sh.F.length - 1), logx: !!P.logx};
   const cv = $('#lemPlot'), h = 230; const {ctx, w} = setupCanvas(cv, h); const m = {l: 58, r: 14, t: 24, b: 26};
   const tx = t => A.logx ? Math.log10(Math.max(t, 1)) : t;
   const X = t => m.l + (tx(t) - tx(A.tmin)) / (tx(A.tmax) - tx(A.tmin) || 1) * (w - m.l - m.r);
-  const N = sh.F.length - 1, from = Math.max(A.tmin, P.from || 0);
-  const data = P.series.map(sr => { const d = []; for (let t = from; t <= Math.min(A.tmax, sr.step ? N - 1 : N); t++) { const v = sr.f(t, sh, c, fs); if (isF(v) && (!P.logy || v > 0)) d.push([t, v]); } return d; });
+  const N = sh.F.length - 1, from = Math.max(A.tmin, P.from || 0), E = P.ens ? ens() : null;
+  const data = xyd ? xyd.map(d => d.filter(q => q[1] > 0)) : P.series.map(sr => { const d = []; for (let t = from; t <= Math.min(A.tmax, sr.step ? N - 1 : N); t++) { const v = sr.f(t, sh, c, fs, E); if (isF(v) && (!P.logy || v > 0)) d.push([t, v]); } return d; });
   let lo = Infinity, hi = -Infinity; for (const d of data) for (const [, v] of d) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
   if (!isF(lo)) { label(ctx, 'Nothing to compare yet (the error is 0 or the run diverged).', w / 2, h / 2, '#8a8a84', 'center'); return; }
   if (P.logy) { const a = Math.log10(lo), b = Math.log10(hi), d = Math.max(0.3, (b - a) * 0.06); lo = Math.pow(10, a - d); hi = Math.pow(10, b + d); }
@@ -1816,11 +2130,11 @@ function drawLemPlot() {
   for (const t of xt) { ctx.beginPath(); ctx.moveTo(X(t), m.t); ctx.lineTo(X(t), h - m.b); ctx.stroke(); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(String(t), X(t), h - m.b + 5); }
   ctx.strokeStyle = '#c8c8c2'; ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(w - m.r, m.t); ctx.moveTo(m.l, h - m.b); ctx.lineTo(w - m.r, h - m.b); ctx.stroke();
   ctx.font = '600 13px system-ui, sans-serif'; ctx.fillStyle = '#191919'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(P.title, m.l, 4);
-  label(ctx, 'step t', w - m.r, h - m.b - 10, '#8a8a84', 'right');
-  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(Math.max(k, A.tmin)), m.t); ctx.lineTo(X(Math.max(k, A.tmin)), h - m.b); ctx.stroke(); ctx.setLineDash([]);
+  label(ctx, P.xlabel || 'step t', w - m.r, h - m.b - 10, '#8a8a84', 'right');
+  if (!xyd) { ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(Math.max(k, A.tmin)), m.t); ctx.lineTo(X(Math.max(k, A.tmin)), h - m.b); ctx.stroke(); ctx.setLineDash([]); }
   ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, w - m.l - m.r, h - m.t - m.b); ctx.clip();
   P.series.forEach((sr, i) => {
-    const d = data[i], lastTaken = sr.step ? T - 1 : T;
+    const d = data[i], lastTaken = xyd ? Infinity : sr.step ? T - 1 : T;
     for (const part of [0, 1]) { // part 0: steps taken so far; part 1: the rest of the same run, faded
       const seg = d.filter(([t]) => part ? t >= lastTaken : t <= lastTaken); if (seg.length < 1) continue;
       ctx.globalAlpha = part ? 0.3 : 1; ctx.strokeStyle = sr.color; ctx.lineWidth = sr.dash ? 1.6 : 2; ctx.setLineDash(sr.dash || []);
@@ -1828,11 +2142,11 @@ function drawLemPlot() {
       if (!sr.dash && seg.length <= 80) for (const [t, v] of seg) dot0(ctx, X(t), Y(v), 2.6, sr.color, '#fff', 1);
     }
     ctx.globalAlpha = 1;
-    const dk = d.find(([t]) => t === k); if (dk && !sr.dash) dot0(ctx, X(dk[0]), Y(dk[1]), 5, sr.color, '#191919', 1.6);
+    const dk = xyd ? null : d.find(([t]) => t === k); if (dk && !sr.dash) dot0(ctx, X(dk[0]), Y(dk[1]), 5, sr.color, '#191919', 1.6);
   });
   ctx.restore();
   $('#lemPlotLegend').innerHTML = P.series.map(sr => `<span><span class="sw ${sr.dash ? 'dash' : ''}" style="border-color:${sr.color}"></span>${esc(sr.name)}</span>`).join('')
-    + (T < N ? `<span class="hint" style="margin:0">faded: later steps of the same run (from x₀, with this η)</span>` : '');
+    + (T < N && !xyd ? `<span class="hint" style="margin:0">faded: later steps of the same run (from x₀, with this η)</span>` : '');
   $('#lemPlotSub').textContent = P.sub;
 }
 /* ---------------- chart ---------------- */
@@ -1841,6 +2155,8 @@ const SERIES = {
   avgloss: {name: 'average loss (1/T)Σ(f(xₜ) − f*)', color: '#f47230', tab: 'err'},
   best: {name: 'best iterate', color: '#c98a00', tab: 'err'},
   avgit: {name: 'average iterate f(x̄_T) − f*', color: '#00a383', tab: 'err'},
+  mean: {name: 'E[f(xₜ)] − f*', color: '#6a4ce2', tab: 'err', sgd: true},
+  meanavg: {name: 'E[f(x̄_T)] − f*', color: '#6a4ce2', tab: 'err', sgd: true},
   dist: {name: '‖xₜ − x*‖', color: '#6a4ce2', tab: 'dist'},
   gnorm: {name: '‖∇f(xₜ)‖', color: '#257de0', tab: 'dist'},
 };
@@ -1851,10 +2167,11 @@ function chartSeries() {
   const mk = (id, start, fn) => { const s = SERIES[id]; const data = []; for (let t = start; t <= T; t++) data.push([t, fn(t)]); out.push({id, name: noStar && s.tab === 'err' ? s.name.replace(' − f*', '').replace('− f*', '') : s.name, color: s.color, data, on: S.chart.show[id]}); };
   if (tab === 'err') {
     mk('last', 0, t => ctx.err(t)); mk('avgloss', 1, t => r.avgLoss[t]); mk('best', 1, t => r.best[t]); mk('avgit', 1, t => r.avgIt[t]);
+    if (S.alg === 'sgd' && !noStar) for (const [id, k0, st] of [['mean', 'err', 0], ['meanavg', 'avgIt', 1]]) { if (!S.chart.show[id]) { mk(id, st, () => null); continue; } const E = ens(); mk(id, st, t => t <= E.N ? E.mean(k0, t) : null); out[out.length - 1].name += ` (average of ${E.R} runs)`; }
   } else { if (S.xstar) mk('dist', 0, t => ctx.dist(t)); mk('gnorm', 0, t => ctx.gn(t)); }
   const lem = LEMMA[S.lemma];
   if (lem && lem.bounds && S.fstar != null) {
-    for (const b of lem.bounds(ctx)) { if ((b.tab || 'err') !== tab) continue; const data = []; for (let t = b.start || 0; t <= Math.max(T, 1); t++) { const v = b.f(t); data.push([t, isF(v) ? v : null]); } out.push({id: 'b_' + b.name, name: b.name, color: '#3d3d38', dash: b.dash, data, on: true, bound: true}); }
+    for (const b of lem.bounds(ctx)) { if ((b.tab || 'err') !== tab) continue; const data = []; for (let t = b.start || 0; t <= Math.max(T, 1); t++) { const v = b.f(t); data.push([t, isF(v) ? v : null]); } out.push({id: 'b_' + b.name, name: b.name, color: '#3d3d38', dash: b.dash, data, on: true, bound: true, curve: b.curve}); }
   }
   return out;
 }
@@ -1863,7 +2180,7 @@ function drawChart() {
   const m = {l: 58, r: 14, t: 10, b: 28};
   const series = chartSeries();
   // chips
-  $('#seriesChips').innerHTML = series.map(s => `<span class="sc ${s.on ? '' : 'off'}" data-s="${s.bound ? '' : s.id}" title="${s.bound ? 'bound from the selected result' : 'click to toggle'}"><span class="sw ${s.dash ? (s.dash[0] < 3 ? 'dot' : 'dash') : ''}" style="border-color:${s.color}"></span>${esc(s.name)}${s.bound ? ' <span style="color:#8a8a84">(bound)</span>' : ''}</span>`).join('');
+  $('#seriesChips').innerHTML = series.map(s => `<span class="sc ${s.on ? '' : 'off'}" data-s="${s.bound ? '' : s.id}" title="${s.bound ? 'curve from the selected result' : 'click to toggle'}"><span class="sw ${s.dash ? (s.dash[0] < 3 ? 'dot' : 'dash') : ''}" style="border-color:${s.color}"></span>${esc(s.name)}${s.bound && !s.curve ? ' <span style="color:#8a8a84">(bound)</span>' : ''}</span>`).join('');
   const vis = series.filter(s => s.on);
   const T = S.run.xs.length - 1, logy = S.chart.logy, logx = S.chart.logx;
   let tmin = logx ? 1 : 0, tmax = Math.max(logx ? 10 : 5, T);
@@ -1887,6 +2204,7 @@ function drawChart() {
   ctx.fillStyle = '#8a8a84'; ctx.textAlign = 'right'; ctx.fillText(S.chart.tab === 'err' ? 'T' : 't', w - m.r, h - m.b - 12);
   ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t - 2, w - m.l - m.r, h - m.t - m.b + 4); ctx.clip();
   const k = curK(); ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(Math.max(k, tmin)), m.t); ctx.lineTo(X(Math.max(k, tmin)), h - m.b); ctx.stroke(); ctx.setLineDash([]);
+  if (S.alg === 'sgd' && S.chart.tab === 'err' && S.chart.show.meanavg && S.fstar != null) { ctx.strokeStyle = 'rgba(0,163,131,.28)'; ctx.lineWidth = 1; for (const tr of ens().traces) { ctx.beginPath(); let pen = false; for (const [t, v] of tr) { if (t > T || t < tmin) continue; if (logy && v <= 0) { pen = false; continue; } if (pen) ctx.lineTo(X(t), Y(v)); else { ctx.moveTo(X(t), Y(v)); pen = true; } } ctx.stroke(); } }
   for (const s of vis) {
     ctx.strokeStyle = s.color; ctx.lineWidth = s.bound ? 1.6 : 2; ctx.setLineDash(s.dash || []); ctx.beginPath(); let pen = false;
     const stride = Math.max(1, Math.floor(s.data.length / (2 * w)));
@@ -1923,18 +2241,19 @@ function renderAll() {
   const overlayAt = S.at === 'all' ? Array.from({length: Math.min(k + 1, 40)}, (_, i) => k - Math.min(k, 39) + i) : [k];
   const bestT = (() => { if (T < 1) return null; let bt = 0; for (let t = 1; t < T; t++) if (r.F[t] < r.F[bt]) bt = t; return bt; })();
   const xbar = T >= 1 ? r.xbar[T] : null;
+  const cloud = S.over.cloud && S.alg === 'sgd' ? cloudAt(k) : null;
   const plot = $('#plot');
   if (S.dim === 1) {
     const v = S.view[1]; S.viewCur = v;
     const o = {view: v, f: x => S.fn.f([x]), df: x => S.fn.grad([x])[0], traj: r.xs.map(x => x[0]), F: r.F, ys: r.ys.map(y => y ? y[0] : null), k, c, over: S.over,
       overlayAt: overlayAt.map(t => r.xs[t][0]), xstar: S.xstar ? S.xstar[0] : null, fstar: S.fstar, xbar: xbar ? xbar[0] : null, bestX: bestT != null ? r.xs[bestT][0] : null,
-      lo: S.dom.type === 'R' ? undefined : S.dom.lo, hi: S.dom.type === 'R' ? undefined : S.dom.hi, fstarLine: S.over.fstar ? S.fstar : null,
+      lo: S.dom.type === 'R' ? undefined : S.dom.lo, hi: S.dom.type === 'R' ? undefined : S.dom.hi, fstarLine: S.over.fstar ? S.fstar : null, cloud,
       annot: annotFor(k, r.xs[k][0], r.xs[k + 1] ? r.xs[k + 1][0] : null)};
     draw1D(plot, plotH(), o); plot._map = o.map;
   } else {
     const v = S.view[2]; S.viewCur = v;
     const o = {view: v, f: S.fn.f, grad: S.fn.grad, fkey: fnKeyStr(), traj: r.xs, ys: r.ys, k, c, over: S.over, overlayAt, xstar: S.xstar, fstar: S.fstar,
-      xbar, bestX: bestT != null ? r.xs[bestT] : null, dom: S.dom, eta: S.eta, vars: S.fn.vars};
+      xbar, bestX: bestT != null ? r.xs[bestT] : null, dom: S.dom, eta: S.eta, vars: S.fn.vars, cloud, ng: S.alg === 'sgd' ? oracle(r.xs[k], k).g : null};
     if (S.view3d) { draw3D(plot, plotH(), o); plot._map = {inv: () => [v.cx, v.cy]}; } else { draw2D(plot, plotH(), o); plot._map = o.map; }
   }
   $('#clickHint').textContent = S.dim === 2 && S.view3d ? 'Click the plot for the next step · drag to rotate · scroll to zoom' : 'Click the plot for the next step · shift-click to set x₀ · drag to pan · scroll to zoom';
@@ -1948,9 +2267,10 @@ function renderAll() {
   renderStats(c);
   renderRunStatus(c);
   renderLemma();
+  syncAlg();
 }
 function plotH() { return S.dim === 1 ? 380 : Math.min(520, Math.max(340, Math.round(($('#plot').clientWidth || 700) * 0.62))); }
-function fnKeyStr() { const pr = presetOf(S.key[S.dim]); return S.dim + ':' + pr.key + ':' + JSON.stringify(pr.key === 'custom' ? S.custom[S.dim] : paramsFor(pr)) + ':' + (pr.ml ? JSON.stringify(pr.ml === 'reg' ? DATA.reg : DATA.cls).length + DATA.seed : ''); }
+function fnKeyStr() { const pr = presetOf(S.key[S.dim]); return S.dim + ':' + pr.key + ':' + JSON.stringify(pr.key === 'custom' ? S.custom[S.dim] : paramsFor(pr)) + ':' + (pr.ml ? DATA.ver : ''); }
 function drawLegend() {
   const items = [`<span><span class="sw" style="border-color:${COL.f}"></span>f</span>`, `<span><span class="mk" style="background:${COL.traj};border-radius:50%"></span>iterates xₜ</span>`];
   if (S.xstar) items.push(`<span>★ x* ${S.dom.type !== 'R' ? '(minimizer over S)' : ''}</span>`);
@@ -1962,6 +2282,7 @@ function drawLegend() {
   if (o.lip && !two && isF(consts().G)) items.push(`<span><span class="sw dot" style="border-color:${COL.lip}"></span>Lipschitz cone f(xₜ) ± G|y − xₜ|</span>`);
   if (o.qstar && two) items.push(`<span><span class="sw dot" style="border-color:${COL.qstar}"></span>{f* + (α/2)‖y − x*‖² ≤ f(xₜ)}: a disk around x* that contains the level set of f through xₜ</span>`);
   if (o.subg) items.push(`<span><span class="sw" style="border-color:${COL.opt}"></span>subgradient gₜ used${two ? ' (line ⟂ gₜ)' : ''}</span>` + (two ? '' : `<span><span class="sw dash" style="border-color:${COL.opt}88"></span>other subgradients at xₜ</span>`));
+  if (o.cloud && S.alg === 'sgd') items.push(`<span><span class="mk" style="background:${CLOUD};border-radius:50%;opacity:.6"></span>possible values of xₜ − ηĝₜ</span><span><span class="mk" style="border:2px solid #191919;border-radius:50%"></span>their mean = the GD step</span>`);
   if (o.fstar) items.push(`<span><span class="sw dot" style="border-color:#191919"></span>level f(x*)${two ? ' (in the slice below)' : ''}</span>`);
   if (o.qstar && !two) items.push(`<span><span class="sw dot" style="border-color:${COL.qstar}"></span>f* + α/2·(y − x*)²</span>`);
   if (o.dist) items.push(`<span><span class="sw dash" style="border-color:${COL.dist}"></span>‖xₜ − x*‖</span>`);
@@ -1983,7 +2304,7 @@ function renderStats(c) {
   $('#stats').innerHTML = cells.map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`).join('');
 }
 function renderRunStatus(c) {
-  const betaOk = isF(c.beta) && c.beta > 0, lipOk = isF(c.G) && c.G > 0 && isF(c.D) && c.D > 0;
+  const betaOk = isF(c.beta) && c.beta > 0, lipOk = isF(Gstep(c)) && Gstep(c) > 0 && isF(c.D) && c.D > 0;
   $('#etaBeta').hidden = !betaOk; $('#etaLip').hidden = !lipOk;
   $('#etaBeta').textContent = betaOk ? `η = 1/β = ${fmt(1 / c.beta)}` : '';
   const needT = lipOk || S.lemma === 'l8-lower'; $('#horizonBox').hidden = !needT;
@@ -1995,7 +2316,8 @@ function renderRunStatus(c) {
   $('#runStatus').innerHTML = s;
   // η note
   const n = $('#etaNote'); const b = c.beta;
-  if (isF(b) && b > 0) {
+  if (S.alg === 'sgd') n.innerHTML = `<div class="etaNote ${lipOk ? 'ok' : 'warn'}">SGD: with a constant η the iterates keep moving around x*. ${lipOk ? `η = D/(G√T), with E[‖ĝₜ‖²] ≤ G² for G = ${fmt(c.Gs)}, gives the bound of Lecture 10 for the average iterate.` : 'E[‖ĝₜ‖²] is not bounded over S, so the theorem of Lecture 10 does not apply.'}</div>`;
+  else if (isF(b) && b > 0) {
     const e = S.eta;
     if (e <= 1 / b * (1 + 1e-9)) n.innerHTML = `<div class="etaNote ok">η ≤ 1/β = ${fmt(1 / b)}: the smooth-case results (descent lemma, Lectures 7–8) apply.</div>`;
     else if (e < 2 / b) n.innerHTML = `<div class="etaNote warn">1/β < η < 2/β = ${fmt(2 / b)}: may still converge (as for ½x²), but the descent lemma no longer applies.</div>`;
@@ -2009,7 +2331,7 @@ function renderFnPanel() {
   renderPresetSelect();
   const pr = presetOf(S.key[S.dim]);
   const P0 = pr.key === 'custom' ? {} : paramsFor(pr);
-  $('#params').innerHTML = (pr.params || []).map(q => q.type === 'select'
+  $('#params').innerHTML = (pr.params || []).filter(q => !q.show || q.show(P0)).map(q => q.type === 'select'
     ? `<div class="param" style="grid-template-columns:auto 1fr"><span>${esc(q.label)}</span><select data-ps="${q.k}">${q.options.map(([v, l]) => `<option value="${v}" ${P0[q.k] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`
     : `<div class="param"><span>${esc(q.label)}</span><input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${P0[q.k]}" data-p="${q.k}"><input type="number" step="any" value="${+(+P0[q.k]).toPrecision(4)}" data-pn="${q.k}"></div>`).join('');
   $('#customBox').hidden = pr.key !== 'custom';
@@ -2054,7 +2376,7 @@ function renderDomPanel() {
   $('#domParams').innerHTML = h;
   
 
-  const algo = sp.type === 'R' ? '$x_{t+1}=x_t-\\eta\\nabla f(x_t)$' : '$y_{t+1}=x_t-\\eta\\nabla f(x_t),\\ \\ x_{t+1}=\\Pi_S[y_{t+1}]$';
+  const algo = S.alg === 'sgd' ? (sp.type === 'R' ? '$x_{t+1}=x_t-\\eta\\,\\hat g_t$' : '$x_{t+1}=\\Pi_S[x_t-\\eta\\,\\hat g_t]$') : sp.type === 'R' ? '$x_{t+1}=x_t-\\eta\\nabla f(x_t)$' : '$y_{t+1}=x_t-\\eta\\nabla f(x_t),\\ \\ x_{t+1}=\\Pi_S[y_{t+1}]$';
   $('#algoHint').innerHTML = algo; typeset($('#algoHint'));
 }
 function renderRunPanel() {
@@ -2064,11 +2386,13 @@ function renderRunPanel() {
   syncPlay();
   $('#sumGD').textContent = `η = ${fmt(S.eta)} · x₀ = ${fmtV(S.x0[S.dim])}`;
 }
+const CLOUD = '#f47230';
 function renderShowPanel() {
   const two = S.dim === 2;
   const A = [['tangent', 'Tangent (convexity lower bound)', 'dash', COL.tangent], ['upper', 'Quadratic upper bound (β-smooth)', '', COL.upper], ['lower', 'Quadratic lower bound (α-strongly convex)', '', COL.lower],
     ['lip', two ? 'Lipschitz cone (in slice)' : 'Lipschitz cone (G)', 'dot', COL.lip], ['qstar', two ? 'Quadratic around x* (in slice)' : 'Quadratic around x*: f* + α/2·‖y − x*‖²', 'dot', COL.qstar]];
   A.push(['fstar', 'Level f(x*)', 'dot', '#191919']);
+  if (S.alg === 'sgd') A.push(['cloud', 'Possible next steps xₜ − ηĝₜ, and their mean', 'mk', CLOUD]);
   A.push(['subg', two ? 'Subgradient gₜ (line ⟂ gₜ, and the slice)' : 'Subgradients at xₜ (all slopes between the one-sided derivatives)', '', COL.opt]);
   const B = [['avg', 'Average iterate x̄_T', 'mk', COL.avg], ['best', 'Best iterate', 'mk', COL.best], ['dist', 'Distance ‖xₜ − x*‖', 'dash', COL.dist], ['opt', 'Optimality at x* (−∇f(x*))', '', COL.opt]];
   const A2 = two ? A.filter(r => r[0] !== 'lip').map(r => r[0] === 'qstar' ? ['qstar', 'Quadratic around x* (its disk at level f(xₜ))', 'dot', COL.qstar] : r) : A;
@@ -2092,7 +2416,7 @@ function renderLemma() {
   // a step-size condition relative to β is moot when f is not smooth at all: report only the root cause
   let failed = res.filter(r => !r.ok); if (failed.some(r => r.label === 'β-smooth')) failed = failed.filter(r => !/1\/β/.test(r.label));
   let v;
-  try { v = (S.fstar == null && !['l6-quad', 'l81-proj'].includes(lem.id)) ? {na: 'needs a minimizer x* (choose a bounded domain S)'} : lem.check(ctx); }
+  try { v = (S.fstar == null && !['l6-quad', 'l81-proj', 'l10-unbiased'].includes(lem.id)) ? {na: 'needs a minimizer x* (choose a bounded domain S)'} : lem.check(ctx); }
   catch (e) { v = {na: 'could not check: ' + e.message}; }
   // pill
   pill.innerHTML = v.na ? `<span class="pill na">…</span>`
@@ -2138,6 +2462,7 @@ function presetMeets(pr, lem) {
   let fn; try { fn = pr.build(paramsFor(pr)); } catch (e) { return null; }
   const cons = lem.needs.includes(NEED.cons);
   const c = {convex: fn.convex, beta: fn.beta, alpha: fn.alpha, G: fn.G, key: pr.key, params: paramsFor(pr), dim: S.dim,
+    ml: pr.ml, exch: fn.exch, data: pr.ml ? paramsFor(pr).data : null,
     fstar: (fn.noMinR && !cons) || fn.fstar === null ? null : 0, domType: cons ? 'ball2' : 'R', eta: 1, x0: [1], Th: 1, D: 1, R0: 0};
   if (cons && !isF(c.G)) c.G = 1; // continuous f is Lipschitz on a bounded S
   return lem.needs.every(n => { const r = n(c); return r.lvl === 'run' || r.ok; });
@@ -2163,20 +2488,22 @@ function renderPresetSelect() {
 }
 function applyLemmaView(lem) {
   renderPlay();
-  for (const k of ['tangent', 'upper', 'lower', 'lip', 'qstar', 'dist', 'opt', 'avg', 'best', 'fstar', 'subg']) S.over[k] = !!(lem.over && lem.over[k]);
+  for (const k of ['tangent', 'upper', 'lower', 'lip', 'qstar', 'dist', 'opt', 'avg', 'best', 'fstar', 'subg', 'cloud']) S.over[k] = !!(lem.over && lem.over[k]);
   if (lem.chart) { S.chart.tab = lem.chart.tab; for (const k in S.chart.show) S.chart.show[k] = lem.chart.show.includes(k); if (lem.chart.logx !== undefined) S.chart.logx = lem.chart.logx; else S.chart.logx = false; $('#logx').checked = S.chart.logx; }
   syncTabs(); renderShowPanel(); renderAll();
 }
+const Gstep = c => S.alg === 'sgd' ? c.Gs : c.G; // the G of the step size η = D/(G√T)
 function loadExample(ex) {
   if (ex.dim !== S.dim) { S.dim = ex.dim; syncDim(); }
   S.key[S.dim] = ex.key;
   const pr = presetOf(ex.key); if (ex.params) Object.assign(paramsFor(pr), ex.params);
   if (ex.Th) $('#horizon').value = ex.Th;
+  S.alg = ex.alg || 'gd'; if (ex.sg) Object.assign(S.sg, ex.sg); syncAlg();
   S.ovr = {beta: '', alpha: '', G: '', D: ''}; ['#cBeta', '#cAlpha', '#cG', '#cD'].forEach(s => $(s).value = '');
   rebuild({applyDefaults: true, dom: ex.dom || {type: 'R'}});
   if (ex.x0) S.x0[S.dim] = S.dom.proj(ex.x0.slice());
   if (ex.eta) S.eta = ex.eta;
-  if (ex.etaRule === 'lip') { computeOptimum(); const c = consts(); if (isF(c.G) && c.D > 0) S.eta = c.D / (c.G * Math.sqrt(+$('#horizon').value)); }
+  if (ex.etaRule === 'lip') { computeOptimum(); const c = consts(), g = Gstep(c); if (isF(g) && c.D > 0) S.eta = c.D / (g * Math.sqrt(+$('#horizon').value)); }
   if (ex.etaRule === 'beta') { const c = consts(); if (isF(c.beta) && c.beta > 0) S.eta = 1 / c.beta; }
   computeOptimum(); fitView();
   renderFnPanel(); renderDomPanel(); renderRunPanel();
@@ -2187,7 +2514,9 @@ function applyMode(lem, ex) {
   resetRun(); applyLemmaView(lem);
   const n = lem.mode === 'point' ? 0 : lem.mode === 'step' ? 1 : ((ex && ex.run) || 30);
   if (n) stepN(n);
-  S.k = lem.mode === 'step' ? 0 : null; renderAll();
+  S.k = lem.mode === 'step' ? 0 : null;
+  if (lem.id === 'l10-gap' && S.dim === 1 && S.xstar) { const v = S.view[1], x = S.run.xs[0], lo = S.run.F[0] - dot(gradAt(0), sub(x, S.xstar)); v.ymin = Math.min(v.ymin, lo - 0.1 * (v.ymax - lo)); } // show where the tangent meets x*
+  renderAll();
 }
 // Can the current function be used for the result, after fixing the step size if needed?
 function keepForLemma(lem) {
@@ -2335,11 +2664,24 @@ function saveCurrentFn(name) {
 // every change of η, x₀ or a parameter redoes the run with the same number of steps, so the picture and the checks update live
 function replay(fn) { const T = S.run ? S.run.xs.length - 1 : 0; fn(); if (T > 0) stepN(T); }
 function applyParam(k, v) {
-  const pr = presetOf(S.key[S.dim]); paramsFor(pr)[k] = v;
+  const pr = presetOf(S.key[S.dim]); paramsFor(pr)[k] = v; if (k === 'sp' && !DATA.edited) genData();
   const keepX0 = S.x0[S.dim].slice(), keepEta = S.eta; rebuild({fit: false}); S.x0[S.dim] = S.dom.proj(keepX0); S.eta = keepEta;
   if (S.lemma === 'l8-rate') { const c = consts(); if (isF(c.beta) && c.beta > 0) S.eta = 1 / c.beta; }
   computeOptimum(); resetRun(); renderFnInfo(); renderRunPanel(); renderPresetSelect();
 }
+// ---- the algorithm row: GD or SGD, and where the randomness comes from
+function syncAlg() {
+  document.querySelectorAll('#algSeg button').forEach(b => b.classList.toggle('on', b.dataset.alg === S.alg));
+  const el = $('#sgCtl'), src = srcEff(), key = [S.alg, S.fn && S.fn.ml, src].join(); el.hidden = S.alg !== 'sgd'; if (el.hidden) { el.dataset.key = ''; return; }
+  if (el.dataset.key !== key) { el.dataset.key = key;
+    el.innerHTML = (S.fn && S.fn.ml ? `<select id="sgSrc" style="width:auto;flex:none" aria-label="Source of the stochastic gradient"><option value="batch">random batch of examples</option><option value="gauss">∇f + Gaussian noise</option></select>` : `<span class="hint" style="margin:0">ĝₜ = ∇f(xₜ) + N(0, σ²I)</span>`)
+      + (src === 'batch' ? `<span class="hint" style="margin:0">batch size m</span><input type="number" id="sgM" min="1" max="500" step="1" style="width:66px" aria-label="Batch size">`
+        : `<span class="hint" style="margin:0">noise σ</span><input type="range" id="sgS" min="0" max="4" step="0.05" style="width:120px" aria-label="Noise level"><input type="number" id="sgSn" min="0" step="any" style="width:66px" aria-label="Noise level">`)
+      + `<button class="btn sm" id="sgSeed" title="Same x₀ and η, new random draws">🎲 New draws</button>`; }
+  const set = (id, v) => { const e = $(id); if (e && document.activeElement !== e) e.value = v; };
+  set('#sgSrc', src); set('#sgM', S.sg.m); set('#sgS', S.sg.sigma); set('#sgSn', S.sg.sigma);
+}
+function algChanged() { syncAlg(); replay(() => resetRun()); renderDomPanel(); renderShowPanel(); }
 function renderPlay() {}
 function syncPlay() {}
 function bind() {
@@ -2380,12 +2722,20 @@ function bind() {
   });
   $('#domParams').addEventListener('click', e => { if (e.target.id === 'dGapply') { S.domSpec[S.dim].g = $('#dG').value; rebuild({}); renderDomPanel(); renderFnInfo(); renderRunPanel(); renderAll(); } });
   $('#domParams').addEventListener('change', () => { fitView(); renderAll(); });
+  // algorithm
+  document.querySelectorAll('#algSeg button').forEach(b => b.onclick = () => { S.alg = b.dataset.alg; if (S.lemma === 'none' || S.alg === 'gd') S.over.cloud = S.alg === 'sgd'; algChanged(); });
+  $('#sgCtl').addEventListener('input', e => { const id = e.target.id, v = +e.target.value;
+    if (id === 'sgSrc') S.sg.src = e.target.value;
+    else if (id === 'sgM') { if (!(v >= 1)) return; S.sg.m = Math.min(500, Math.round(v)); }
+    else if (id === 'sgS' || id === 'sgSn') { if (!(v >= 0)) return; S.sg.sigma = v; } else return;
+    algChanged(); });
+  $('#sgCtl').addEventListener('click', e => { if (e.target.id === 'sgSeed') { S.sg.seed++; algChanged(); } });
   // run
   $('#x0row').addEventListener('change', e => { const i = e.target.dataset.x0; if (i === undefined) return; const v = +e.target.value; if (!isF(v)) return; replay(() => { S.x0[S.dim][+i] = v; if (S.fn.xstarFor) computeOptimum(); resetRun(); }); renderRunPanel(); renderFnInfo(); });
   $('#etaIn').onchange = e => { const v = +e.target.value; if (v > 0) { $('#etaSl').value = Math.log10(v); replay(() => { S.eta = v; resetRun(); }); } };
   $('#etaSl').oninput = e => { const v = +Math.pow(10, +e.target.value).toPrecision(3); $('#etaIn').value = v; replay(() => { S.eta = v; resetRun(); }); };
   $('#etaBeta').onclick = () => { const c = consts(); if (isF(c.beta) && c.beta > 0) { replay(() => { S.eta = 1 / c.beta; resetRun(); }); renderRunPanel(); } };
-  $('#etaLip').onclick = () => { const c = consts(); const T = +$('#horizon').value || 100; if (isF(c.G) && c.G > 0 && isF(c.D) && c.D > 0) { replay(() => { S.eta = c.D / (c.G * Math.sqrt(T)); resetRun(); }); renderRunPanel(); } };
+  $('#etaLip').onclick = () => { const c = consts(); const T = +$('#horizon').value || 100; const g = Gstep(c); if (isF(g) && g > 0 && isF(c.D) && c.D > 0) { replay(() => { S.eta = c.D / (g * Math.sqrt(T)); resetRun(); }); renderRunPanel(); } };
   $('#horizon').onchange = () => renderAll();
   $('#bStep').onclick = () => { stopPlay(); S.k = null; stepN(1); };
   $('#bRun').onclick = () => runSteps(20);
@@ -2431,14 +2781,15 @@ function bind() {
   $('#zoomIn').onclick = () => zoom(0.7); $('#zoomOut').onclick = () => zoom(1 / 0.7); $('#fitView').onclick = () => { S.z3 = 1; fitView(); renderAll(); };
   // data panel
   $('#data').addEventListener('click', e => {
-    const cv = $('#data'); if (!cv._inv) return; const rect = cv.getBoundingClientRect(); const p = cv._inv(e.clientX - rect.left, e.clientY - rect.top);
+    const cv = $('#data'); if (!cv._inv || S.fn.nex === Infinity) return; DATA.edited = true; const rect = cv.getBoundingClientRect(); const p = cv._inv(e.clientX - rect.left, e.clientY - rect.top);
     if (S.fn.ml === 'reg') DATA.reg.push(p); else DATA.cls.push([p[0], p[1], e.shiftKey ? -DATA.label : DATA.label]);
     refreshML();
   });
   $('#dataCtl').addEventListener('click', e => {
     const l = e.target.dataset.l; if (l) { DATA.label = +l; drawData(); return; }
-    const a = e.target.dataset.act; if (a === 'newdata') { DATA.seed++; genData(); refreshML(true); } if (a === 'cleardata') { if (S.fn.ml === 'reg') DATA.reg = []; else DATA.cls = []; refreshML(); }
+    const a = e.target.dataset.act; if (a === 'newdata') { DATA.seed++; DATA.edited = false; genData(); refreshML(true); } if (a === 'cleardata') { DATA.edited = true; if (S.fn.ml === 'reg') DATA.reg = []; else DATA.cls = []; refreshML(); }
   });
+  $('#dataCtl').addEventListener('change', e => { if (e.target.id === 'dataN') { DATA.n[S.fn.ml] = +e.target.value; DATA.edited = false; genData(); refreshML(true); } });
   // AI dialog
   $('#openAI').onclick = () => { aiDim = S.dim; updateAIPrompt(); $('#aiErr').textContent = ''; $('#aiDlg').showModal(); };
   $('#aiClose').onclick = () => $('#aiDlg').close();
@@ -2455,7 +2806,7 @@ function zoom(f, at) {
   else { const v = S.view[2]; at = at || [v.cx, v.cy]; v.cx = at[0] + (v.cx - at[0]) * f; v.cy = at[1] + (v.cy - at[1]) * f; v.hx *= f; }
   renderAll();
 }
-function refreshML(refit) { const keepX0 = S.x0[S.dim].slice(), keepEta = S.eta; rebuild({fit: !!refit}); S.x0[S.dim] = keepX0; S.eta = keepEta; computeOptimum(); resetRun(); renderFnInfo(); }
+function refreshML(refit) { DATA.ver++; const keepX0 = S.x0[S.dim].slice(), keepEta = S.eta; rebuild({fit: !!refit}); S.x0[S.dim] = keepX0; S.eta = keepEta; computeOptimum(); resetRun(); renderFnInfo(); }
 function flash(sel, msg) { const el = $(sel); el.innerHTML = `<span style="color:var(--bad)">${esc(msg)}</span>`; }
 
 /* ---------------- init ---------------- */
