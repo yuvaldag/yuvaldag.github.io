@@ -1713,12 +1713,11 @@
   ]
  },
  {
-  "wantToGo": true,
   "description": "",
   "id": "joz-ve-loz",
   "name": "Joz ve Loz",
   "mapsName": "ג'וז ולוז",
-  "type": "Restaurant",
+  "type": "Dessert",
   "locations": [
    {
     "street": "Gvulot 5",
@@ -1726,7 +1725,18 @@
     "address": "Gvulot 5, Tel Aviv, Israel",
     "lat": 32.059148,
     "lng": 34.767734
+   },
+   {
+    "street": "HaGalil 12",
+    "city": "Nazareth",
+    "country": "Israel",
+    "address": "HaGalil 12, Nazareth, Israel",
+    "lat": 32.719009,
+    "lng": 35.287203
    }
+  ],
+  "kinds": [
+   "dessert"
   ]
  },
  {
@@ -4638,6 +4648,297 @@
     "address": "HaArba'a 12, Tel Aviv, Israel",
     "lat": 32.0701652,
     "lng": 34.7838447
+   }
+  ]
+ },
+ {
+  "id": "tory",
+  "name": "Tory",
+  "mapsName": "טורי שוקולד הרצליה",
+  "type": "Dessert",
+  "kinds": [
+   "dessert"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "hours": {
+   "0": [
+    "09:00-15:30"
+   ],
+   "1": [
+    "09:00-15:30"
+   ],
+   "2": [
+    "09:00-15:30"
+   ],
+   "3": [
+    "09:00-15:30"
+   ],
+   "4": [
+    "09:00-15:30"
+   ],
+   "5": [
+    "09:00-13:30"
+   ],
+   "6": []
+  },
+  "locations": [
+   {
+    "street": "Tzameret 2 (floor -1)",
+    "city": "Herzliya",
+    "country": "Israel",
+    "address": "Tzameret 2, Herzliya, Israel",
+    "lat": 32.1512515,
+    "lng": 34.8451443
+   }
+  ]
+ },
+ {
+  "id": "shipudei-al-zaim",
+  "name": "Shipudei Al-Zaim",
+  "mapsName": "שיפודי אלזעים נצרת",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "skewers"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Paulus VI St, by Mary's Well",
+    "city": "Nazareth",
+    "country": "Israel",
+    "address": "Paulus VI St, Nazareth, Israel",
+    "lat": 32.7058,
+    "lng": 35.301
+   }
+  ]
+ },
+ {
+  "id": "dewan-al-saraya",
+  "name": "Dewan al-Saraya",
+  "mapsName": "Dewan al-Saraya Nazareth",
+  "type": "Dessert",
+  "kinds": [
+   "dessert"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Saraya building, Old City (by the White Mosque)",
+    "city": "Nazareth",
+    "country": "Israel",
+    "address": "Old City, Nazareth, Israel",
+    "lat": 32.7034,
+    "lng": 35.2966
+   }
+  ]
+ },
+ {
+  "id": "al-mashhadawi-bakery",
+  "name": "Al-Mashhadawi Bakery",
+  "mapsName": "מאפיית אלמשהדאוי נצרת",
+  "type": "Bakery",
+  "kinds": [
+   "bakery"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Al-Bishara St (Old City)",
+    "city": "Nazareth",
+    "country": "Israel",
+    "address": "Al-Bishara St, Nazareth, Israel",
+    "lat": 32.7023,
+    "lng": 35.298
+   }
+  ]
+ },
+ {
+  "id": "imad-nazareth",
+  "name": "Imad",
+  "mapsName": "מסעדת עימאד נצרת",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "hummus",
+   "shawarma"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "hours": {
+   "0": [
+    "06:00-18:00"
+   ],
+   "1": [
+    "06:00-18:00"
+   ],
+   "2": [
+    "06:00-18:00"
+   ],
+   "3": [
+    "06:00-18:00"
+   ],
+   "4": [
+    "06:00-18:00"
+   ],
+   "5": [
+    "06:00-18:00"
+   ],
+   "6": [
+    "06:00-18:00"
+   ]
+  },
+  "locations": [
+   {
+    "street": "Tawfiq Ziad 52",
+    "city": "Nazareth",
+    "country": "Israel",
+    "address": "Tawfiq Ziad 52, Nazareth, Israel",
+    "lat": 32.696073,
+    "lng": 35.297881
+   }
+  ]
+ },
+ {
+  "id": "viks-chaat",
+  "name": "Vik's Chaat",
+  "mapsName": "Vik's Chaat Berkeley",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "indian"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "2390 4th St",
+    "city": "Berkeley",
+    "country": "United States",
+    "address": "2390 4th St, Berkeley, United States",
+    "lat": 37.861349,
+    "lng": -122.2985661
+   }
+  ]
+ },
+ {
+  "id": "ippudo-sf",
+  "name": "Ippudo",
+  "mapsName": "Ippudo San Francisco",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "ramen",
+   "japanese"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "18 Yerba Buena Ln",
+    "city": "San Francisco",
+    "country": "United States",
+    "address": "18 Yerba Buena Ln, San Francisco, United States",
+    "lat": 37.7860774,
+    "lng": -122.4045607
+   }
+  ]
+ },
+ {
+  "id": "henrys-hunan",
+  "name": "Henry's Hunan",
+  "mapsName": "Henry's Hunan 924 Sansome St",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "asian"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "hours": {
+   "0": [],
+   "1": [
+    "11:30-21:00"
+   ],
+   "2": [
+    "11:30-21:00"
+   ],
+   "3": [
+    "11:30-21:00"
+   ],
+   "4": [
+    "11:30-21:00"
+   ],
+   "5": [
+    "11:30-21:30"
+   ],
+   "6": [
+    "11:30-21:30"
+   ]
+  },
+  "locations": [
+   {
+    "street": "924 Sansome St",
+    "city": "San Francisco",
+    "country": "United States",
+    "address": "924 Sansome St, San Francisco, United States",
+    "lat": 37.7990435,
+    "lng": -122.4020183
+   }
+  ]
+ },
+ {
+  "id": "quesadillas-ascencio",
+  "name": "Quesadillas Ascencio",
+  "mapsName": "Quesadillas Ascencio Agripas 111",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "mexican"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "hours": {
+   "0": [
+    "11:00-20:00"
+   ],
+   "1": [
+    "11:00-20:00"
+   ],
+   "2": [
+    "11:00-20:00"
+   ],
+   "3": [
+    "11:00-20:00"
+   ],
+   "4": [
+    "10:00-14:00"
+   ],
+   "5": [],
+   "6": []
+  },
+  "locations": [
+   {
+    "street": "Agripas 111",
+    "city": "Jerusalem",
+    "country": "Israel",
+    "address": "Agripas 111, Jerusalem, Israel",
+    "lat": 31.7839919,
+    "lng": 35.2120063
    }
   ]
  }
