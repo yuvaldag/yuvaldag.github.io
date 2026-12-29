@@ -4999,12 +4999,12 @@
   ],
   "locations": [
    {
-    "street": "Derech HaAtzmaut 74",
+    "street": "HaAtzmaut 74",
     "city": "Binyamina",
     "country": "Israel",
-    "address": "Derech HaAtzmaut 74, Binyamina, Israel",
-    "lat": 32.52383,
-    "lng": 34.934878
+    "address": "HaAtzmaut 74, Binyamina, Israel",
+    "lat": 32.526338,
+    "lng": 34.9349848
    }
   ]
  },
