@@ -4941,5 +4941,81 @@
     "lng": 35.2120063
    }
   ]
+ },
+ {
+  "id": "ron-patisserie",
+  "name": "RON Pâtisserie",
+  "mapsName": "RON - Pâtisserie רון פטיסרי בנימינה",
+  "type": "Bakery",
+  "kinds": [
+   "bakery",
+   "coffee"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "HaMeyasdim 30",
+    "city": "Binyamina",
+    "country": "Israel",
+    "address": "HaMeyasdim 30, Binyamina, Israel",
+    "lat": 32.5219583,
+    "lng": 34.9480811
+   }
+  ]
+ },
+ {
+  "id": "mobo",
+  "name": "MoBo",
+  "mapsName": "MoBo אחד העם 51",
+  "type": "Bar",
+  "kinds": [
+   "bar"
+  ],
+  "features": [
+   "romantic"
+  ],
+  "wantToGo": true,
+  "description": "",
+  "locations": [
+   {
+    "street": "Ahad HaAm 51",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "Ahad HaAm 51, Tel Aviv, Israel",
+    "lat": 32.0663106,
+    "lng": 34.7764165
+   }
+  ]
+ },
+ {
+  "id": "tofu-an",
+  "name": "Tofu An",
+  "mapsName": "Tofu An טופו אן בנימינה",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "cuisine": [
+   "japanese"
+  ],
+  "description": "",
+  "dishes": [
+   {
+    "name": "Agedashi tofu",
+    "rating": 2,
+    "photo": "photos/tofu-an/agedashi-tofu.webp",
+    "when": "2026-12"
+   }
+  ],
+  "locations": [
+   {
+    "street": "Derech HaAtzmaut 74",
+    "city": "Binyamina",
+    "country": "Israel",
+    "address": "Derech HaAtzmaut 74, Binyamina, Israel",
+    "lat": 32.52383,
+    "lng": 34.934878
+   }
+  ]
  }
 ]
