@@ -1717,7 +1717,7 @@
   "id": "joz-ve-loz",
   "name": "Joz ve Loz",
   "mapsName": "ג'וז ולוז",
-  "type": "Dessert",
+  "type": "Restaurant",
   "locations": [
    {
     "street": "Gvulot 5",
@@ -1725,19 +1725,9 @@
     "address": "Gvulot 5, Tel Aviv, Israel",
     "lat": 32.059148,
     "lng": 34.767734
-   },
-   {
-    "street": "HaGalil 12",
-    "city": "Nazareth",
-    "country": "Israel",
-    "address": "HaGalil 12, Nazareth, Israel",
-    "lat": 32.719009,
-    "lng": 35.287203
    }
   ],
-  "kinds": [
-   "dessert"
-  ]
+  "wantToGo": true
  },
  {
   "wantToGo": true,
@@ -4748,12 +4738,12 @@
   "description": "",
   "locations": [
    {
-    "street": "Al-Bishara St (Old City)",
+    "street": "Al-Bishara 49 (Old City)",
     "city": "Nazareth",
     "country": "Israel",
-    "address": "Al-Bishara St, Nazareth, Israel",
-    "lat": 32.7023,
-    "lng": 35.298
+    "address": "Al-Bishara 49, Nazareth, Israel",
+    "lat": 32.70352,
+    "lng": 35.29848
    }
   ]
  },
@@ -5015,6 +5005,26 @@
     "address": "Derech HaAtzmaut 74, Binyamina, Israel",
     "lat": 32.52383,
     "lng": 34.934878
+   }
+  ]
+ },
+ {
+  "id": "knafeh-joz-w-loz",
+  "name": "Knafeh Joz w Loz",
+  "mapsName": "כנאפה ג'וז ולוז נצרת",
+  "type": "Dessert",
+  "kinds": [
+   "dessert"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "Al-Bishara 50 (Old City)",
+    "city": "Nazareth",
+    "country": "Israel",
+    "address": "Al-Bishara 50, Nazareth, Israel",
+    "lat": 32.70362,
+    "lng": 35.29862
    }
   ]
  }
