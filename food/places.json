@@ -4709,20 +4709,20 @@
  {
   "id": "dewan-al-saraya",
   "name": "Dewan al-Saraya",
-  "mapsName": "Dewan al-Saraya Nazareth",
-  "type": "Dessert",
+  "mapsName": "Dewan al-Saraya Abu Ashraf Nazareth",
+  "type": "Restaurant",
   "kinds": [
-   "dessert"
+   "restaurant"
   ],
   "description": "",
   "locations": [
    {
-    "street": "Saraya building, Old City (by the White Mosque)",
+    "street": "Old City, by the White Mosque (Abu Ashraf)",
     "city": "Nazareth",
     "country": "Israel",
     "address": "Old City, Nazareth, Israel",
-    "lat": 32.7034,
-    "lng": 35.2966
+    "lat": 32.7039914,
+    "lng": 35.2980767
    }
   ]
  },
