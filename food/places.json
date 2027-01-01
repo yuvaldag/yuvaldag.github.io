@@ -1652,7 +1652,6 @@
   ]
  },
  {
-  "wantToGo": true,
   "description": "",
   "id": "kabakeh",
   "name": "Kabakeh",
@@ -1664,6 +1663,29 @@
     "address": "Kikar Kedumim 6, Jaffa, Israel",
     "lat": 32.054712,
     "lng": 34.751741
+   }
+  ],
+  "photos": [
+   "photos/kabakeh/inside.webp"
+  ],
+  "dishes": [
+   {
+    "name": "Fish in tahini sauce",
+    "rating": 2,
+    "photo": "photos/kabakeh/fish-tahini.webp",
+    "when": "2027-01"
+   },
+   {
+    "name": "Mloukhiya with rice",
+    "rating": 2,
+    "photo": "photos/kabakeh/mloukhiya.webp",
+    "when": "2027-01"
+   },
+   {
+    "name": "Cream dessert with pistachios",
+    "rating": 2,
+    "photo": "photos/kabakeh/dessert.webp",
+    "when": "2027-01"
    }
   ]
  },
@@ -5025,6 +5047,26 @@
     "address": "Al-Bishara 50, Nazareth, Israel",
     "lat": 32.70362,
     "lng": 35.29862
+   }
+  ]
+ },
+ {
+  "id": "falafel-saadia",
+  "name": "Falafel Dr. Saadia",
+  "mapsName": "פלאפל ד\"ר סעדיה קינג ג'ורג' 45",
+  "type": "Restaurant",
+  "kinds": [
+   "restaurant"
+  ],
+  "description": "",
+  "locations": [
+   {
+    "street": "King George 45",
+    "city": "Tel Aviv",
+    "country": "Israel",
+    "address": "King George 45, Tel Aviv, Israel",
+    "lat": 32.073546,
+    "lng": 34.774893
    }
   ]
  }
